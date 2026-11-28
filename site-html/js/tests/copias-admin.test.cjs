@@ -11,9 +11,11 @@ function ambiente() {
     if (!elements.has(id)) {
       let html = '';
       const el = {
-        value: '', textContent: '', style: {}, options: [], listeners: {},
+        value: '', textContent: '', style: {}, options: [], children: [], listeners: {},
+        append(...nodes) { this.children.push(...nodes); }, replaceChildren() { this.children = []; },
+        showModal() { this.open = true; }, close() { this.open = false; }, focus() {},
         addEventListener(type, callback) { this.listeners[type] = callback; },
-        appendChild(option) { this.options.push(option); }, scrollIntoView() {}
+        appendChild(option) { this.options.push(option); this.children.push(option); }, scrollIntoView() {}
       };
       Object.defineProperty(el, 'innerHTML', {
         get: () => html,
@@ -31,11 +33,11 @@ function ambiente() {
   const cursos = [{ id: 1, nome: 'Origem', ativo: true }, { id: 2, nome: 'Destino', ativo: true }];
   const ctx = {
     document: { getElementById: element, querySelector: element, createElement: () => {
-      const option = { value: '', textContent: '' };
+      const option = { value: '', textContent: '', children: [], listeners: {}, addEventListener(type, cb) { this.listeners[type] = cb; }, append(...nodes) { this.children.push(...nodes); } };
       Object.defineProperty(option, 'text', { get: () => option.textContent });
       return option;
     } },
-    console: { log() {}, error() {} }, setTimeout() {},
+    console: { log() {}, error() {} }, setTimeout() {}, addEventListener() {},
     confirm: () => true, prompt: () => '2', alert: message => alerts.push(message),
     apiGetAuth: async url => {
       calls.push(['GET', url]);
@@ -45,6 +47,7 @@ function ambiente() {
       return [];
     },
     apiPostAuth: async (url, body) => {
+      if (ctx.erroPost) throw ctx.erroPost;
       calls.push(['POST', url, JSON.parse(JSON.stringify(body))]);
       return { nova_disciplina_nome: 'Direitos Humanos', curso_destino_nome: 'Destino',
         novo_assunto_nome: 'Direitos Humanos', disciplina_destino_nome: 'Disciplina destino' };
@@ -52,7 +55,8 @@ function ambiente() {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
-  vm.runInContext(source, ctx);
+  vm.runInContext(source.replace('  function ativarCurso(curso) {', '  window.__definirCursoTeste = curso => { cursoAtual = curso; };\n  function ativarCurso(curso) {'), ctx);
+  ctx.__definirCursoTeste(cursos[0]);
   return { ctx, element, calls, alerts };
 }
 
@@ -66,6 +70,8 @@ async function prepararAssunto(env) {
 test('copiar disciplina preserva método, rota, payload e mensagem de sucesso', async () => {
   const env = ambiente();
   await env.ctx.copiarDisciplinaParaOutroCurso(26, 'Direitos Humanos');
+  env.element('listaDestinoDisciplina').children[0].children[0].listeners.change();
+  await env.element('confirmarCopiaDisciplina').listeners.click();
   assert.deepEqual(env.calls.find(call => call[0] === 'POST'),
     ['POST', '/admin/disciplinas/26/copiar', { curso_destino_id: 2 }]);
   assert.match(env.alerts[0], /Disciplina copiada com sucesso/);
@@ -83,9 +89,7 @@ test('copiar assunto preserva seletores, contrato e mensagem de sucesso', async 
 test('copiar assunto mostra o motivo retornado pelo backend sem o JSON bruto', async () => {
   const env = ambiente();
   await prepararAssunto(env);
-  env.ctx.apiPostAuth = async () => {
-    throw new Error('POST /admin/assuntos/42/copiar -> 409\n{"detail":"A pasta possui mais de uma aula técnica."}');
-  };
+  env.ctx.erroPost = new Error('POST /admin/assuntos/42/copiar -> 409\n{"detail":"A pasta possui mais de uma aula técnica."}');
   await env.element('btnConfirmarCopiaAssunto').listeners.click();
   assert.equal(env.element('msgCopiarAssunto').textContent,
     'Erro ao copiar assunto: A pasta possui mais de uma aula técnica.');
@@ -97,5 +101,7 @@ test('cancelar confirmação não chama a rota de cópia', async () => {
   env.ctx.confirm = () => false;
   await env.element('btnConfirmarCopiaAssunto').listeners.click();
   await env.ctx.copiarDisciplinaParaOutroCurso(26, 'Direitos Humanos');
+  env.element('listaDestinoDisciplina').children[0].children[0].listeners.change();
+  await env.element('confirmarCopiaDisciplina').listeners.click();
   assert.equal(env.calls.filter(call => call[0] === 'POST').length, 0);
 });

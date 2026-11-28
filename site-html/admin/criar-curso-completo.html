@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../css/style.css?v=questoes1" />
   <link rel="stylesheet" href="../css/admin-responsivo.css">
   <link rel="stylesheet" href="../css/admin-shell.css?v=titulos23px-1" />
-  <link rel="stylesheet" href="../css/gestao-cursos.css?v=escala90-1" />
+  <link rel="stylesheet" href="../css/gestao-cursos.css?v=copiar-disciplina-1" />
   <script src="../js/cabecalho.js?v=altura6-1" defer></script>
   <link rel="stylesheet" href="../css/editor-teoria-markdown.css?v=ckeditor-8459c54a5f94b16f">
   <link rel="stylesheet" href="../js/vendor/katex/katex.min.css">
@@ -604,6 +604,22 @@
 
   </main>
 
+  <dialog id="dialogCopiarDisciplina" class="copiar-disciplina-dialog" aria-labelledby="tituloCopiarDisciplina" aria-describedby="descricaoCopiarDisciplina">
+    <div class="copiar-disciplina-corpo">
+      <h2 id="tituloCopiarDisciplina">Copiar disciplina</h2>
+      <p id="descricaoCopiarDisciplina"></p>
+      <label for="pesquisaDestinoDisciplina">Pesquisar curso de destino</label>
+      <input id="pesquisaDestinoDisciplina" type="search" autocomplete="off" placeholder="Digite o nome do curso">
+      <p id="resultadoDestinoDisciplina" role="status" aria-live="polite"></p>
+      <div id="listaDestinoDisciplina" class="copiar-disciplina-lista" role="radiogroup" aria-label="Cursos de destino"></div>
+      <p id="mensagemCopiaDisciplina" role="status" aria-live="polite"></p>
+      <div class="copiar-disciplina-acoes">
+        <button class="btn" type="button" id="cancelarCopiaDisciplina">Cancelar</button>
+        <button class="btn" type="button" id="confirmarCopiaDisciplina" disabled>Copiar disciplina</button>
+      </div>
+    </div>
+  </dialog>
+
   <footer>
     <p>
       © <span id="ano_atual">2026</span> AAMartins
@@ -627,7 +643,7 @@
   <script src="../js/questao-conteudo.js"></script>
   <script src="../js/editor-questoes.js"></script>
   <script src="../js/gestao-cursos.js?v=uf-regional-1"></script>
-  <script src="../js/admin-criar-curso-completo.js?v=importacao-20261120-1"></script>
+  <script src="../js/admin-criar-curso-completo.js?v=copiar-disciplina-1"></script>
   <script src="../js/admin-importar-curso.js?v=sublinhado1"></script>
 
   <script>

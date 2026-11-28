@@ -102,6 +102,7 @@
 
   function ativarCurso(curso) {
     contextoCurso++;
+    fecharCopiaDisciplina();
     GestaoCursos.encerrarEdicao();
     cursoAtual = curso;
     precosProvisoriosOriginais = new Map();
@@ -412,89 +413,122 @@
       }
     };
 
-    window.copiarDisciplinaParaOutroCurso = async function (
-      disciplinaId,
-      nomeDisciplina
-    ) {
+    const dialogCopiaDisciplina = document.getElementById("dialogCopiarDisciplina");
+    const pesquisaDestinoDisciplina = document.getElementById("pesquisaDestinoDisciplina");
+    const listaDestinoDisciplina = document.getElementById("listaDestinoDisciplina");
+    const resultadoDestinoDisciplina = document.getElementById("resultadoDestinoDisciplina");
+    const mensagemCopiaDisciplina = document.getElementById("mensagemCopiaDisciplina");
+    const confirmarCopiaDisciplina = document.getElementById("confirmarCopiaDisciplina");
+    const cancelarCopiaDisciplina = document.getElementById("cancelarCopiaDisciplina");
+    let copiaDisciplina = null;
+    let carregamentoCopiaDisciplina = 0;
+    let copiandoDisciplina = false;
+
+    function normalizarPesquisaCurso(texto) {
+      return String(texto || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    }
+
+    function renderizarDestinosDisciplina() {
+      if (!copiaDisciplina) return;
+      const termos = normalizarPesquisaCurso(pesquisaDestinoDisciplina.value).trim().split(/\s+/).filter(Boolean);
+      const visiveis = copiaDisciplina.cursos.filter(c => {
+        const nome = normalizarPesquisaCurso(c.nome);
+        return termos.every(termo => nome.includes(termo));
+      });
+      if (!visiveis.some(c => c.id === copiaDisciplina.destinoId)) copiaDisciplina.destinoId = null;
+      listaDestinoDisciplina.replaceChildren();
+      for (const curso of visiveis) {
+        const label = document.createElement("label");
+        const radio = document.createElement("input");
+        const nome = document.createElement("span");
+        radio.type = "radio";
+        radio.name = "destinoCopiaDisciplina";
+        radio.value = String(curso.id);
+        radio.checked = curso.id === copiaDisciplina.destinoId;
+        radio.disabled = copiandoDisciplina;
+        nome.textContent = curso.nome;
+        radio.addEventListener("change", () => {
+          copiaDisciplina.destinoId = curso.id;
+          confirmarCopiaDisciplina.disabled = false;
+          mensagemCopiaDisciplina.textContent = "";
+        });
+        label.append(radio, nome);
+        listaDestinoDisciplina.appendChild(label);
+      }
+      resultadoDestinoDisciplina.textContent = visiveis.length
+        ? `${visiveis.length} ${visiveis.length === 1 ? "curso encontrado" : "cursos encontrados"}.`
+        : "Nenhum curso encontrado.";
+      confirmarCopiaDisciplina.disabled = copiandoDisciplina || copiaDisciplina.destinoId == null;
+    }
+
+    function fecharCopiaDisciplina() {
+      carregamentoCopiaDisciplina++;
+      if (dialogCopiaDisciplina.open) dialogCopiaDisciplina.close();
+      copiaDisciplina = null;
+    }
+    pesquisaDestinoDisciplina.addEventListener("input", renderizarDestinosDisciplina);
+    cancelarCopiaDisciplina.addEventListener("click", () => { if (!copiandoDisciplina) fecharCopiaDisciplina(); });
+    dialogCopiaDisciplina.addEventListener("cancel", event => { if (copiandoDisciplina) event.preventDefault(); });
+    dialogCopiaDisciplina.addEventListener("close", () => { copiaDisciplina = null; });
+
+    window.copiarDisciplinaParaOutroCurso = async function (disciplinaId, nomeDisciplina) {
+      if (copiandoDisciplina) return;
+      const solicitacao = ++carregamentoCopiaDisciplina;
+      const contextoInicial = contextoCurso;
+      const origemId = Number(cursoAtual?.id);
       let todosCursos;
       try { todosCursos = await apiGetAuth("/cursos"); }
       catch (err) {
-        if (err === respostaAntiga) return;
+        if (err === respostaAntiga || solicitacao !== carregamentoCopiaDisciplina) return;
         console.error(err);
         alert("Erro ao carregar cursos de destino.");
         return;
       }
-
-      const cursosDestino = (todosCursos || []).filter(
-        curso =>
-          curso.ativo === true &&
-          curso.id !== Number(cursoAtual?.id)
-      );
-
-      if (cursosDestino.length === 0) {
+      if (contextoInicial !== contextoCurso || solicitacao !== carregamentoCopiaDisciplina) return;
+      const cursos = (todosCursos || []).filter(c => c.ativo === true && c.id !== origemId);
+      if (!cursos.length) {
         alert("Não há outro curso disponível para receber esta disciplina.");
         return;
       }
+      copiaDisciplina = { disciplinaId, nomeDisciplina, origemId, contexto: contextoInicial, cursos, destinoId: null };
+      document.getElementById("descricaoCopiarDisciplina").textContent = `Selecione o curso de destino para a disciplina ${nomeDisciplina}.`;
+      pesquisaDestinoDisciplina.value = "";
+      mensagemCopiaDisciplina.textContent = "";
+      renderizarDestinosDisciplina();
+      if (!dialogCopiaDisciplina.open) dialogCopiaDisciplina.showModal();
+      pesquisaDestinoDisciplina.focus();
+    };
 
-      const opcoes = cursosDestino
-        .map(
-          curso =>
-            `${curso.id} - ${curso.nome}`
-        )
-        .join("\n");
-
-      const cursoDestinoId = prompt(
-        "Informe o ID do curso de destino:\n\n" +
-        opcoes
-      );
-
-      if (!cursoDestinoId) {
-        return;
-      }
-
-      const cursoDestino = cursosDestino.find(
-        curso =>
-          curso.id === Number(cursoDestinoId)
-      );
-
-      if (!cursoDestino) {
-        alert("Curso de destino inválido.");
-        return;
-      }
-
-      const ok = confirm(
-        "Deseja copiar esta disciplina?\n\n" +
-        `Disciplina: ${nomeDisciplina}\n` +
-        `Curso de destino: ${cursoDestino.nome}\n\n` +
-        "Todo o conteúdo da disciplina será duplicado."
-      );
-
+    confirmarCopiaDisciplina.addEventListener("click", async () => {
+      const estado = copiaDisciplina;
+      if (!estado || copiandoDisciplina || estado.contexto !== contextoCurso || estado.origemId !== Number(cursoAtual?.id)) return;
+      const destino = estado.cursos.find(c => c.id === estado.destinoId);
+      if (!destino) return;
+      const ok = confirm("Deseja copiar esta disciplina?\n\n" +
+        `Disciplina: ${estado.nomeDisciplina}\nCurso de destino: ${destino.nome}\n\n` +
+        "Todo o conteúdo da disciplina será duplicado.");
       if (!ok) return;
-
+      copiandoDisciplina = true;
+      pesquisaDestinoDisciplina.disabled = true;
+      cancelarCopiaDisciplina.disabled = true;
+      renderizarDestinosDisciplina();
+      mensagemCopiaDisciplina.textContent = "Copiando disciplina. Aguarde...";
       try {
-        const resultado = await apiPostAuth(
-          `/admin/disciplinas/${disciplinaId}/copiar`,
-          {
-            curso_destino_id: cursoDestino.id
-          }
-        );
-
-        alert(
-          "Disciplina copiada com sucesso!\n\n" +
-          `Disciplina: ${resultado.nova_disciplina_nome}\n` +
-          `Curso de destino: ${resultado.curso_destino_nome}`
-        );
-
+        const resultado = await apiPostAuth(`/admin/disciplinas/${estado.disciplinaId}/copiar`, { curso_destino_id: destino.id });
+        fecharCopiaDisciplina();
+        alert("Disciplina copiada com sucesso!\n\n" +
+          `Disciplina: ${resultado.nova_disciplina_nome}\nCurso de destino: ${resultado.curso_destino_nome}`);
       } catch (err) {
         if (err === respostaAntiga) return;
         console.error(err);
-
-        alert(
-          "Erro ao copiar disciplina: " +
-          err.message
-        );
+        mensagemCopiaDisciplina.textContent = "Erro ao copiar disciplina: " + mensagemErroAula(err);
+      } finally {
+        copiandoDisciplina = false;
+        pesquisaDestinoDisciplina.disabled = false;
+        cancelarCopiaDisciplina.disabled = false;
+        renderizarDestinosDisciplina();
       }
-    };
+    });
 
     window.excluirDisciplinaPropria = async function (disciplinaId) {
       const ok = confirm("Excluir esta disciplina deste curso?");
