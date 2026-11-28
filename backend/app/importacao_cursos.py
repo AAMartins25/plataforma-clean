@@ -96,7 +96,7 @@ def preparar(original, convertido, mapa=None):
         raise HTTPException(422, 'O arquivo excede 10.000 assuntos.')
     # Preparar e validar todo o conteúdo antes de iniciar qualquer gravação.
     h = copy.deepcopy(convertido)
-    for campo in ('nome', 'banca', 'cargo', 'orgao', 'ano', 'uf'):
+    for campo in ('nome', 'banca', 'cargo', 'orgao', 'escolaridade', 'ano', 'uf'):
         h['curso'][campo] = getattr(fonte.curso, campo)
     def limpar(valor, caminho, descricao=False):
         try:
@@ -165,7 +165,7 @@ def importar(db, usuario_id, chave, original, convertido, *, mapa=None, digest_p
             return valor
         dados = substituir(dados)
         c = dados['curso']
-    curso = m.Curso(nome=nome, banca=c['banca'], cargo=c['cargo'], orgao=c['orgao'], ano=c['ano'], uf=c['uf'], produtor_id=usuario_id, ativo=True, publicado=False, precos_provisorios=True, demonstracao_por_ordem=True, descricao_publica=c['descricao_publica_markdown'])
+    curso = m.Curso(nome=nome, banca=c['banca'], cargo=c['cargo'], orgao=c['orgao'], escolaridade=c['escolaridade'], ano=c['ano'], uf=c['uf'], produtor_id=usuario_id, ativo=True, publicado=False, precos_provisorios=True, demonstracao_por_ordem=True, descricao_publica=c['descricao_publica_markdown'])
     db.add(curso); db.flush()
     for meses in (4,8,12):
         db.add(m.TempoAcessoCurso(curso_id=curso.id, meses=meses, valor_cents=meses,

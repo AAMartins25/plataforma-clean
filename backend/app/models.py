@@ -36,6 +36,7 @@ class Curso(Base):
     banca = Column(String(255), nullable=True)
     cargo = Column(String(255), nullable=True)
     orgao = Column(String(255), nullable=True)
+    escolaridade = Column(String(32), nullable=True)
     ano = Column(Integer, nullable=True)
     uf = Column(String(8), nullable=True)
     produtor_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)

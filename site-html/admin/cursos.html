@@ -8,7 +8,7 @@
   <title>Admin • Cursos</title>
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/admin-responsivo.css">
-  <link rel="stylesheet" href="../css/gestao-cursos.css?v=1">
+  <link rel="stylesheet" href="../css/gestao-cursos.css?v=escolaridade-1">
   <script src="../js/cabecalho.js?v=altura6-1" defer></script>
   <script src="../js/rodape.js" defer></script>
   <link rel="stylesheet" href="../css/admin-cabecalho-padrao.css?v=1">
@@ -46,6 +46,16 @@
 <div>
 <label for="novo-orgao">Órgão/Entidade realizador(a)</label>
 <input id="novo-orgao" type="text" maxlength="255" required />
+</div>
+<div>
+<label for="novo-escolaridade">Escolaridade</label>
+<select id="novo-escolaridade" required>
+<option value="">Selecione a escolaridade</option>
+<option value="Nível Superior">Nível Superior</option>
+<option value="Nível Médio">Nível Médio</option>
+<option value="Nível Fundamental">Nível Fundamental</option>
+<option value="Nível Fundamental incompleto">Nível Fundamental incompleto</option>
+</select>
 </div>
 <div>
 <label for="novo-ano">Ano</label>
@@ -111,7 +121,7 @@
   </footer>
 
   <script src="../js/app.js?v=importacao-20261120-1"></script>
-  <script src="../js/admin.js?v=importacao-20261120-1"></script>
+  <script src="../js/admin.js?v=escolaridade-1"></script>
   <script>
     AdminCursos.init();
   </script>

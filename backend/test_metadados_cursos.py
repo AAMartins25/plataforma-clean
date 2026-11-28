@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from app import models as m, schemas
 from test_admin_intermediario_seguro import ambiente, headers
 
-DADOS = dict(nome='Curso novo', banca='Instituto', cargo='Professor', orgao='Prefeitura', ano=2026, uf='RO')
+DADOS = dict(nome='Curso novo', banca='Instituto', cargo='Professor', orgao='Prefeitura', escolaridade='Nível Médio', ano=2026, uf='RO')
 
 @pytest.mark.parametrize('campo',list(DADOS))
 @pytest.mark.parametrize('valor',[None, ''])
@@ -86,3 +86,17 @@ def test_abrangencia_criar_editar_e_listar(ambiente, uf):
     with factory() as db:
         assert db.get(m.Curso, curso_id).uf == uf
         assert db.get(m.Curso, 1).uf is None
+
+
+def test_escolaridade_exigida_validada_e_edicao_legada(ambiente):
+    _, c, f = ambiente
+    for valor in [None, '', 'Médio', 'nível médio', 1]:
+        assert c.post('/cursos', json={**DADOS, 'escolaridade': valor}, headers=headers(1)).status_code == 422
+    assert c.post('/cursos', json={k:v for k,v in DADOS.items() if k != 'escolaridade'}, headers=headers(1)).status_code == 422
+    for i, valor in enumerate(['Nível Superior', 'Nível Médio', 'Nível Fundamental', 'Nível Fundamental incompleto']):
+        r=c.post('/cursos',json={**DADOS,'nome':f'Curso {i}','escolaridade':valor},headers=headers(1))
+        assert r.status_code==200, r.text
+        cid=r.json()['id']
+        assert c.put(f'/cursos/{cid}',json={'nome':f'Curso {i} editado'},headers=headers(1)).status_code==200
+        with f() as db: assert db.get(m.Curso,cid).escolaridade==valor
+    with f() as db: assert db.get(m.Curso,1).escolaridade is None

@@ -264,3 +264,17 @@ def test_importacao_uf_abrangencia_v1(contexto, documento, zip_sem_imagens, uf):
                          mapa={} if zip_sem_imagens else None)
     contexto.expire_all()
     assert contexto.get(m.Curso, resultado['curso_id']).uf == uf
+
+
+@pytest.mark.parametrize('valor', [None, 'Nível Superior', 'Nível Médio', 'Nível Fundamental', 'Nível Fundamental incompleto'])
+def test_escolaridade_importada_e_legado(contexto, documento, valor):
+    if valor is not None: documento['curso']['escolaridade'] = valor
+    resultado = importar(contexto, 1, 'escolaridade-test', documento, documento)
+    assert contexto.get(m.Curso, resultado['curso_id']).escolaridade == valor
+
+@pytest.mark.parametrize('valor', ['', 'Médio', 1, 'Nível fundamental'])
+def test_escolaridade_importada_invalida(contexto, documento, valor):
+    documento['curso']['escolaridade'] = valor
+    with pytest.raises(HTTPException) as erro: importar(contexto, 1, 'escolaridade-test', documento, documento)
+    assert erro.value.status_code == 422
+    assert contexto.query(m.Curso).count() == 1

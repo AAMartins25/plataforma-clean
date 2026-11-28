@@ -1,6 +1,6 @@
 /* A lista vem exclusivamente do endpoint administrativo autorizado. */
 window.GestaoCursos = (() => {
-  const campos = ['banca', 'cargo', 'orgao', 'ano', 'uf'];
+  const campos = ['banca', 'cargo', 'orgao', 'escolaridade', 'ano', 'uf'];
   const filtros = [...campos, 'produtor_id'];
   const el = id => document.getElementById(id);
   const normalizar = texto => String(texto ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
@@ -27,7 +27,7 @@ window.GestaoCursos = (() => {
     const resultado = cursos.filter(c => filtros.every(chave => {
       const valor = el('filtro-' + chave).value;
       return !valor || String(c[chave] ?? '') === valor;
-    }) && termos.every(t => normalizar([c.nome, c.banca, c.cargo, c.orgao, c.ano, c.uf].filter(Boolean).join(' ')).includes(t)))
+    }) && termos.every(t => normalizar([c.nome, c.banca, c.cargo, c.orgao, c.escolaridade, c.ano, c.uf].filter(Boolean).join(' ')).includes(t)))
       .sort((a,b) => comparar(a.nome,b.nome) || a.id-b.id);
     opcoes(lista, resultado.map(c => [String(c.id), c.nome]), resultado.length ? 'Selecione um curso existente' : 'Nenhum curso encontrado');
     if (resultado.length) {
@@ -48,8 +48,10 @@ window.GestaoCursos = (() => {
         cursos.forEach(c => {
           if (c[chave] != null && c[chave] !== '') valores.set(String(c[chave]), chave === 'produtor_id' ? `${c.produtor_nome || 'Produtor(a)'} (ID ${c.produtor_id})` : String(c[chave]));
         });
+        const escolaridades = ['Nível Superior', 'Nível Médio', 'Nível Fundamental', 'Nível Fundamental incompleto'];
+        if (chave === 'escolaridade') escolaridades.forEach(valor => valores.set(valor, valor));
         const ordemUf = valor => valor === 'NACIONAL' ? 0 : valor === 'REGIONAL' ? 1 : 2;
-        opcoes(select, [...valores].sort((a,b) => (chave === 'uf' ? ordemUf(a[0]) - ordemUf(b[0]) : 0) || comparar(a[1],b[1])), 'Todos');
+        opcoes(select, [...valores].sort((a,b) => (chave === 'uf' ? ordemUf(a[0]) - ordemUf(b[0]) : chave === 'escolaridade' ? escolaridades.indexOf(a[0]) - escolaridades.indexOf(b[0]) : 0) || comparar(a[1],b[1])), 'Todos');
         if (valores.has(anterior)) select.value = anterior;
       });
       renderizar();

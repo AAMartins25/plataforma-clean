@@ -87,11 +87,11 @@ def test_origem_inexistente_e_estrutura_incompativel(copia):
 def test_metadados_e_produtor_da_duplicacao(copia, uf):
     db,main=copia
     origem=db.get(m.Curso,1)
-    origem.banca='Banca';origem.cargo='Professor';origem.orgao='Prefeitura';origem.ano=2026;origem.uf=uf;origem.produtor_id=42
+    origem.escolaridade='Nível Superior';origem.banca='Banca';origem.cargo='Professor';origem.orgao='Prefeitura';origem.ano=2026;origem.uf=uf;origem.produtor_id=42
     db.commit()
     resultado=executar(main,db)
     novo=db.get(m.Curso,resultado['novo_curso_id'])
-    for campo in ('banca','cargo','orgao','ano','uf'): assert getattr(novo,campo)==getattr(origem,campo)
+    for campo in ('banca','cargo','orgao','escolaridade','ano','uf'): assert getattr(novo,campo)==getattr(origem,campo)
     assert novo.produtor_id==1 and origem.produtor_id==42
 
 
@@ -100,7 +100,7 @@ def test_duplicacao_legado_sem_metadados(copia):
     resultado=executar(main,db)
     novo=db.get(m.Curso,resultado['novo_curso_id'])
     assert novo.produtor_id==1
-    assert all(getattr(novo,campo) is None for campo in ('banca','cargo','orgao','ano','uf'))
+    assert all(getattr(novo,campo) is None for campo in ('banca','cargo','orgao','escolaridade','ano','uf'))
 
 
 def test_marcador_preco_provisorio_copiado(copia):

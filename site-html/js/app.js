@@ -2911,6 +2911,9 @@ function renderizarCursosPublicos() {
     cursos = cursos.filter(c => c.nome.toUpperCase().includes(busca));
   }
 
+  const escolaridade = document.getElementById("filtroEscolaridadePublico")?.value || "";
+  if (escolaridade) cursos = cursos.filter(c => c.escolaridade === escolaridade);
+
   const limiteInicial = 4;
   const cursosVisiveis = mostrarTodosCursos
     ? cursos

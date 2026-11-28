@@ -997,7 +997,7 @@ def editar_curso(
         curso.publicado = False
     curso.nome = dados.nome.strip()
     # PUTs legados de nome/ativo não apagam os metadados omitidos.
-    for campo in ("banca", "cargo", "orgao", "ano", "uf"):
+    for campo in ("banca", "cargo", "orgao", "escolaridade", "ano", "uf"):
         if campo in dados.model_fields_set:
             setattr(curso, campo, getattr(dados, campo))
     if dados.ativo is not None:
@@ -3987,6 +3987,7 @@ def listar_cursos_publicos(
             "publicado": curso.publicado,
             "cargo": curso.cargo,
             "orgao": curso.orgao,
+            "escolaridade": curso.escolaridade,
             "uf": curso.uf,
             "ano": curso.ano
         }
@@ -9531,6 +9532,7 @@ def duplicar_curso_inteiro(
             banca=curso_origem.banca,
             cargo=curso_origem.cargo,
             orgao=curso_origem.orgao,
+            escolaridade=curso_origem.escolaridade,
             ano=curso_origem.ano,
             uf=curso_origem.uf,
             produtor_id=usuario.id

@@ -14,7 +14,7 @@ from sqlalchemy.pool import StaticPool
 from app import models as m
 from test_questoes_pratica_patch import carregar_main_isolado
 
-CAMPOS = {'id', 'nome', 'ativo', 'publicado', 'cargo', 'orgao', 'uf', 'ano'}
+CAMPOS = {'id', 'nome', 'ativo', 'publicado', 'cargo', 'orgao', 'uf', 'ano', 'escolaridade'}
 
 @pytest.fixture
 def catalogo_publico():
@@ -25,7 +25,7 @@ def catalogo_publico():
         db.add_all([
             m.Curso(id=39, nome='RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26', ativo=True, publicado=True,
                     cargo='Professor de Educação Infantil', orgao='Alvorada', uf='RS', ano=2026,
-                    banca='Não expor', produtor_id=99, descricao_publica='Não expor'),
+                    escolaridade='Nível Médio', banca='Não expor', produtor_id=99, descricao_publica='Não expor'),
             m.Curso(id=40, nome='Curso parcial', ativo=True, publicado=True, orgao='Órgão confirmado', ano=2027),
             m.Curso(id=41, nome='Curso antigo sem metadados', ativo=True, publicado=True),
             m.Curso(id=42, nome='Outro cargo extenso', ativo=True, publicado=True, uf='SC', ano=2027,
@@ -55,7 +55,7 @@ def test_contrato_http_publico_compativel_e_somente_leitura(catalogo_publico):
         assert [c['nome'] for c in cursos] == sorted(c['nome'] for c in cursos)
         alvo = next(c for c in cursos if c['id'] == 39)
         assert alvo == dict(id=39, nome='RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26', ativo=True, publicado=True,
-                            cargo='Professor de Educação Infantil', orgao='Alvorada', uf='RS', ano=2026)
+                            cargo='Professor de Educação Infantil', orgao='Alvorada', uf='RS', ano=2026, escolaridade='Nível Médio')
         parcial = next(c for c in cursos if c['id'] == 40)
         assert parcial['orgao'] == 'Órgão confirmado' and parcial['ano'] == 2027
         assert parcial['cargo'] is None and parcial['uf'] is None

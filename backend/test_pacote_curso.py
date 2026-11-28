@@ -347,3 +347,14 @@ def test_importacao_zip_abrangencia_com_imagem_persiste(contexto, documento, uf)
     assert contexto.get(m.Curso, resultado['curso_id']).uf == uf
     assert contexto.query(m.ImagemTeoriaMaterial).count() == 1
     assert contexto.query(m.ImagemQuestao).count() == 1
+
+@pytest.mark.parametrize('valor', [None, 'Nível Superior', 'Nível Médio', 'Nível Fundamental', 'Nível Fundamental incompleto'])
+def test_zip_escolaridade_e_imagem(contexto, documento, valor):
+    if valor is not None:
+        documento['curso']['escolaridade'] = valor
+    criar_tabelas_imagens(contexto)
+    bruto, convertido = preparar_fluxo(documento)
+    resultado = importar_pacote(contexto, 1, 'escolaridade-zip1', bruto, convertido, Storage())
+    contexto.expire_all()
+    assert contexto.get(m.Curso, resultado['curso_id']).escolaridade == valor
+    assert contexto.query(m.ImagemTeoriaMaterial).count() == 1

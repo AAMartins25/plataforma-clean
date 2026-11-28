@@ -1,12 +1,16 @@
+from typing import Literal
 from pydantic import BaseModel, Field, field_validator, StrictBool, model_validator
 from pydantic.types import UUID4
 
 UFS_CURSO = frozenset("NACIONAL REGIONAL AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split())
 
+EscolaridadeCurso = Literal['Nível Superior', 'Nível Médio', 'Nível Fundamental', 'Nível Fundamental incompleto']
+
 class CursoMetadados(BaseModel):
     banca: str | None = Field(default=None, max_length=255)
     cargo: str | None = Field(default=None, max_length=255)
     orgao: str | None = Field(default=None, max_length=255)
+    escolaridade: EscolaridadeCurso | None = None
     ano: int | None = Field(default=None, strict=True, ge=1000, le=9999)
     uf: str | None = None
 
@@ -36,6 +40,7 @@ class CursoCreate(CursoMetadados):
     banca: str = Field(min_length=1, max_length=255)
     cargo: str = Field(min_length=1, max_length=255)
     orgao: str = Field(min_length=1, max_length=255)
+    escolaridade: EscolaridadeCurso
     ano: int = Field(strict=True, ge=1000, le=9999)
     uf: str
 
@@ -63,6 +68,7 @@ class CursoResponse(BaseModel):
         from_attributes = True
 
 class CursoAdminResponse(CursoResponse):
+    escolaridade: EscolaridadeCurso | None = None
     banca: str | None = None
     cargo: str | None = None
     orgao: str | None = None

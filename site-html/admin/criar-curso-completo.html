@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="../css/style.css?v=questoes1" />
   <link rel="stylesheet" href="../css/admin-responsivo.css">
   <link rel="stylesheet" href="../css/admin-shell.css?v=titulos23px-1" />
-  <link rel="stylesheet" href="../css/gestao-cursos.css?v=copiar-disciplina-1" />
+  <link rel="stylesheet" href="../css/gestao-cursos.css?v=escolaridade-1" />
   <script src="../js/cabecalho.js?v=altura6-1" defer></script>
   <link rel="stylesheet" href="../css/editor-teoria-markdown.css?v=ckeditor-8459c54a5f94b16f">
   <link rel="stylesheet" href="../js/vendor/katex/katex.min.css">
@@ -129,6 +129,16 @@
 <input id="novo-orgao" type="text" maxlength="255" required />
 </div>
 <div>
+<label for="novo-escolaridade">Escolaridade</label>
+<select id="novo-escolaridade" required>
+<option value="">Selecione a escolaridade</option>
+<option value="Nível Superior">Nível Superior</option>
+<option value="Nível Médio">Nível Médio</option>
+<option value="Nível Fundamental">Nível Fundamental</option>
+<option value="Nível Fundamental incompleto">Nível Fundamental incompleto</option>
+</select>
+</div>
+<div>
 <label for="novo-ano">Ano</label>
 <input id="novo-ano" type="number" min="1000" max="9999" step="1" required />
 </div>
@@ -196,7 +206,11 @@
         </select>
         </div>
         <div>
-        <label for="filtro-ano">Ano</label>
+        <label for="filtro-escolaridade">Escolaridade</label>
+<select id="filtro-escolaridade"><option value="">Todos</option></select>
+</div>
+<div>
+<label for="filtro-ano">Ano</label>
         <select id="filtro-ano">
         <option value="">Todos</option>
         </select>
@@ -287,7 +301,17 @@
           <input id="editar-orgao" type="text" maxlength="255"  />
           </div>
           <div>
-          <label for="editar-ano">Ano</label>
+          <label for="editar-escolaridade">Escolaridade</label>
+<select id="editar-escolaridade">
+<option value="">Selecione a escolaridade</option>
+<option value="Nível Superior">Nível Superior</option>
+<option value="Nível Médio">Nível Médio</option>
+<option value="Nível Fundamental">Nível Fundamental</option>
+<option value="Nível Fundamental incompleto">Nível Fundamental incompleto</option>
+</select>
+</div>
+<div>
+<label for="editar-ano">Ano</label>
           <input id="editar-ano" type="number" min="1000" max="9999" step="1"  />
           </div>
           <div>
@@ -627,7 +651,7 @@
   </footer>
 
   <script src="../js/app.js?v=importacao-20261120-1"></script>
-  <script src="../js/admin.js?v=importacao-20261120-1"></script>
+  <script src="../js/admin.js?v=escolaridade-1"></script>
   <script src="../js/vendor/markdown-it-15.0.3.min.js"></script>
   <script src="../js/vendor/dompurify-3.4.17.min.js"></script>
   <script src="../js/vendor/katex/katex.min.js"></script>
@@ -642,7 +666,7 @@
   <script src="../js/teoria-tabelas.js"></script>
   <script src="../js/questao-conteudo.js"></script>
   <script src="../js/editor-questoes.js"></script>
-  <script src="../js/gestao-cursos.js?v=uf-regional-1"></script>
+  <script src="../js/gestao-cursos.js?v=escolaridade-1"></script>
   <script src="../js/admin-criar-curso-completo.js?v=copiar-disciplina-1"></script>
   <script src="../js/admin-importar-curso.js?v=sublinhado1"></script>
 
