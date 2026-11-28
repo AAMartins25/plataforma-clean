@@ -1339,21 +1339,16 @@
             ${pagina.formato === "html_v1" ? window.TeoriaImagens.paraLeitura(pagina.conteudo) : renderizarParagrafosTeoria(pagina.conteudo)}
           </div>
 
-          ${
-            paginasTeoria.length > 1 && paginaTeoriaAtual < paginasTeoria.length - 1
-              ? `
-                <div style="
-                  position:absolute;
-                  right:0;
-                  bottom:-2.375rem;
-                ">
-                  <button class="btn" onclick="proximaPaginaTeoria()" title="Próxima página">
-                    ⇨
-                  </button>
-                </div>
-              `
-              : ""
-          }
+          ${paginasTeoria.length > 1 ? `
+            <div style="position:absolute; right:0; bottom:-2.375rem; display:flex; gap:0.5rem;">
+              ${paginaTeoriaAtual > 0 ? `
+                <button type="button" class="btn" onclick="paginaAnteriorTeoria()" title="Página anterior" aria-label="Página anterior">⇦</button>
+              ` : ""}
+              ${paginaTeoriaAtual < paginasTeoria.length - 1 ? `
+                <button type="button" class="btn" onclick="proximaPaginaTeoria()" title="Próxima página" aria-label="Próxima página">⇨</button>
+              ` : ""}
+            </div>
+          ` : ""}
         </div>
       `;
 
@@ -1370,11 +1365,19 @@
 
     }
 
+    function paginaAnteriorTeoria() {
+      if (paginaTeoriaAtual > 0) {
+        paginaTeoriaAtual--;
+        renderizarPaginaTeoria();
+        document.getElementById("detalhes_aula").scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    }
+
     function proximaPaginaTeoria() {
       if (paginaTeoriaAtual < paginasTeoria.length - 1) {
         paginaTeoriaAtual++;
         renderizarPaginaTeoria();
-        document.getElementById("detalhes_aula").scrollIntoView({ behavior: "smooth" });
+        document.getElementById("detalhes_aula").scrollIntoView({ behavior: "instant", block: "start" });
       }
     }
 
