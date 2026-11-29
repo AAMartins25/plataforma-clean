@@ -89,3 +89,12 @@ def test_zip_com_imagem_e_limpeza_na_falha(contexto, documento):
     resultado = importar_bateria(contexto, 1, 1, documento, convertido, mapa, pacote, storage)
     assert len(storage.objetos) == 1 and contexto.query(m.ImagemQuestao).count() == 1
     assert '/midias/imagens/' in contexto.query(m.Questao).filter_by(bateria_id=resultado['id'], ordem=1).one().enunciado
+
+def test_exemplo_para_work_e_valido(contexto):
+    import json
+    from pathlib import Path
+    raiz = Path(__file__).resolve().parent.parent / 'docs' / 'importacao-baterias'
+    documento = json.loads((raiz / 'exemplo.json').read_text(encoding='utf8'))
+    assert (raiz / 'exemplo.json').read_text(encoding='utf8') in (raiz / 'PARA-WORK.md').read_text(encoding='utf8')
+    resultado = importar_bateria(contexto, 1, 1, documento, documento)
+    assert contexto.query(m.Questao).filter_by(bateria_id=resultado['id']).count() == 10
