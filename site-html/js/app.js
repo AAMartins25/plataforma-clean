@@ -2530,6 +2530,8 @@ function renderizarOpcoesAcessoCursoInfo() {
   `).join("");
 
   const vendaDesativada = dadosCursoInfo.publicado === false;
+  const chamadaTeste = document.getElementById("chamada_teste_gratuito");
+  if (chamadaTeste) chamadaTeste.hidden = vendaDesativada;
   box.innerHTML = `
     ${vendaDesativada ? '<p role="status">Venda desativada. Você pode retomar um pagamento já iniciado selecionando o mesmo período e cupom. Seus acessos existentes permanecem disponíveis.</p>' : `
     <label class="assunto curso-info-opcao-acesso">
