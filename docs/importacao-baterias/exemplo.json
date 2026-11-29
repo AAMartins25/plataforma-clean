@@ -1,0 +1,136 @@
+{
+  "versao": 1,
+  "tipo": "MULTIPLA",
+  "questoes": [
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 1",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 1?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 2",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 2?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 3",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 3?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 4",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 4?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 5",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 5?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 6",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 6?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 7",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 7?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 8",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 8?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 9",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 9?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    },
+    {
+      "referencia_markdown": "Banca Exemplo — prova 2026 — questão 10",
+      "tipo": "MULTIPLA_4",
+      "enunciado_markdown": "Qual é a resposta correta da questão 10?",
+      "alternativas": {
+        "A": "Primeira alternativa.",
+        "B": "Segunda alternativa.",
+        "C": "Terceira alternativa.",
+        "D": "Quarta alternativa."
+      },
+      "gabarito": "A",
+      "comentario_markdown": "A alternativa **A** é correta."
+    }
+  ]
+}

@@ -1247,6 +1247,59 @@
       }
     };
 
+    window.importarBateriaQuestoes = async function (input) {
+      const arquivo = input.files[0], aulaId = aulaAtual?.id, contexto = contextoCurso;
+      const status = document.getElementById('statusImportacaoBateria');
+      if (!arquivo || !aulaId) return;
+      input.disabled = true;
+      let campo, editor, area;
+      try {
+        const zip = /\.zip$/i.test(arquivo.name);
+        if (!zip && !/\.json$/i.test(arquivo.name)) throw Error('Selecione um arquivo JSON ou ZIP.');
+        if (arquivo.size > (zip ? 64 : 40) * 1024 * 1024) throw Error('Arquivo excede o limite permitido.');
+        status.textContent = 'Lendo e convertendo o arquivo…';
+        let original, imagens = {};
+        if (zip) {
+          const form = new FormData(); form.append('arquivo', arquivo);
+          const resposta = await TeoriaImagens.api('/admin/importacoes/baterias/pacote/preparar', form);
+          original = resposta.original; imagens = resposta.imagens;
+        } else original = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(await arquivo.arrayBuffer()).replace(/^\uFEFF/, ''));
+        const convertido = structuredClone(original);
+        if (!Array.isArray(convertido.questoes)) throw Error('Informe a lista de questões.');
+        area = document.createElement('div'); area.style.cssText = 'position:fixed;left:-10000px;top:0;width:600px;visibility:hidden';
+        area.setAttribute('aria-hidden', 'true'); campo = document.createElement('textarea'); area.appendChild(campo); document.body.appendChild(area);
+        editor = await TeoriaEditor.iniciar(campo, '', {semImagens:!zip});
+        const avisos = new Set();
+        function converter(obj, chave) {
+          if (typeof obj?.[chave] !== 'string') throw Error('Campo obrigatório: ' + chave);
+          const analise = TeoriaMarkdown.converter(obj[chave], {coletar:true, sublinhado:true});
+          if (!zip && (/!\s*\[|<\s*img\b|&(?:lt|#0*60|#x0*3c);\s*img\b/i.test(obj[chave]) || analise.referencias.length)) throw Error('Imagens exigem um ZIP.');
+          const resultado = zip ? TeoriaMarkdown.converter(obj[chave], {sublinhado:true, resolver: src => imagens[src] ? {src:'/midias/imagens/' + imagens[src]} : null}) : analise;
+          resultado.avisos.forEach(a => avisos.add(a));
+          obj[chave] = editor.data.stringify(editor.data.parse(resultado.html));
+        }
+        for (const q of convertido.questoes) {
+          for (const chave of ['referencia_markdown','enunciado_markdown','comentario_markdown']) converter(q, chave);
+          if (!q.alternativas || Array.isArray(q.alternativas) || typeof q.alternativas !== 'object') throw Error('Alternativas inválidas.');
+          for (const letra of Object.keys(q.alternativas)) converter(q.alternativas, letra);
+        }
+        if (contexto !== contextoCurso || aulaAtual?.id !== aulaId) throw Error('O assunto foi alterado; selecione o arquivo novamente.');
+        status.textContent = 'Validando e gravando a bateria…';
+        const form = new FormData(); form.append('arquivo', arquivo);
+        form.append('convertido', new Blob([JSON.stringify(convertido)], {type:'application/json'}), 'convertido.json');
+        const resultado = await TeoriaImagens.api(`/admin/importacoes/baterias/${aulaId}`, form);
+        if (contexto === contextoCurso && aulaAtual?.id === aulaId) {
+          await carregarBateriasDaAula();
+          status.textContent = resultado.titulo + ' importada com sucesso.' + (avisos.size ? '\nAvisos: ' + [...avisos].join(' | ') : '');
+        }
+      } catch (erro) {
+        if (status.isConnected) status.textContent = 'Falha ao importar: ' + (Array.isArray(erro?.detail) ? erro.detail.map(e => (e.local || 'arquivo') + ': ' + (e.mensagem || e.msg)).join('\n') : (erro.message || String(erro)));
+      } finally {
+        try { if (editor) await TeoriaEditor.destruir(campo); } catch (e) { console.warn(e); }
+        area?.remove(); input.disabled = false; input.value = '';
+      }
+    };
+
     async function carregarBateriasDaAula() {
       if (!aulaAtual) return;
 
@@ -2306,6 +2359,11 @@
             <button class="btn" type="button" onclick="criarBateriaQuestoes()">
               Criar bateria de questões
             </button>
+            <label class="btn" style="display:inline-block;cursor:pointer">
+              Importar bateria de questões
+              <input type="file" accept=".json,.zip,application/json,application/zip" style="position:absolute;width:1px;height:1px;opacity:0" onchange="importarBateriaQuestoes(this)">
+            </label>
+            <div id="statusImportacaoBateria" role="status" style="white-space:pre-wrap"></div>
           </div>
 
           <div id="listaBateriasAula" style="margin-top:0.9375rem;">
@@ -2493,6 +2551,11 @@
             <button class="btn" type="button" onclick="criarBateriaQuestoes()">
               Criar bateria de questões
             </button>
+            <label class="btn" style="display:inline-block;cursor:pointer">
+              Importar bateria de questões
+              <input type="file" accept=".json,.zip,application/json,application/zip" style="position:absolute;width:1px;height:1px;opacity:0" onchange="importarBateriaQuestoes(this)">
+            </label>
+            <div id="statusImportacaoBateria" role="status" style="white-space:pre-wrap"></div>
 
             <button class="btn" type="button" onclick="voltarAreaAssunto()">
               Voltar

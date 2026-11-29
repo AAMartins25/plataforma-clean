@@ -98,7 +98,7 @@ def _ler_limitado(pacote, item, limite):
         return dados
 
 
-def ler_pacote(dados: bytes) -> PacoteCurso:
+def ler_pacote(dados: bytes, *, nome_json='curso.json', esquema=ImportacaoCursoV1) -> PacoteCurso:
     if not dados or len(dados) > MAX_ZIP:
         _recusar('O ZIP está vazio ou excede o limite permitido.')
     try:
@@ -127,12 +127,12 @@ def ler_pacote(dados: bytes) -> PacoteCurso:
                 if (total > MAX_DESCOMPACTADO or
                         item.file_size > max(1, item.compress_size) * 200):
                     _recusar('O ZIP excede os limites de descompactação.')
-                if nome == 'curso.json':
+                if nome == nome_json:
                     bruto = _ler_limitado(pacote, item, MAX_JSON)
                     documento = json.loads(bruto.decode('utf-8-sig'), object_pairs_hook=_objeto_unico,
                                            parse_constant=lambda _: _recusar('Número JSON inválido.'))
                     try:
-                        ImportacaoCursoV1.model_validate(documento)
+                        esquema.model_validate(documento)
                     except ValidationError as erro:
                         raise HTTPException(422, [{'local': '.'.join(map(str, e['loc'])), 'mensagem': e['msg']}
                                                   for e in erro.errors(include_url=False, include_context=False, include_input=False)]) from erro
@@ -145,9 +145,9 @@ def ler_pacote(dados: bytes) -> PacoteCurso:
                     if total_normalizado > MAX_DESCOMPACTADO:
                         _recusar('O total das imagens normalizadas excede o limite.')
                 else:
-                    _recusar('Use curso.json e imagens PNG, JPEG ou WebP em imagens/.')
+                    _recusar(f'Use {nome_json} e imagens PNG, JPEG ou WebP em imagens/.')
             if documento is None:
-                _recusar('O ZIP precisa conter curso.json na raiz.')
+                _recusar(f'O ZIP precisa conter {nome_json} na raiz.')
             return PacoteCurso(documento, imagens)
     except HTTPException:
         raise

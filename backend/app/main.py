@@ -9834,3 +9834,49 @@ async def validar_importacao_curso(request: Request, usuario: Usuario = Depends(
         return {'valido': True}
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise HTTPException(422, 'JSON inválido ou excessivamente aninhado.')
+
+@app.post('/admin/importacoes/baterias/pacote/preparar')
+async def preparar_pacote_bateria(request: Request, usuario: Usuario = Depends(get_usuario_atual)):
+    from app.pacote_curso import ler_pacote, mapa_pacote, MAX_ZIP
+    from app.importacao_bateria import BateriaIndividual
+    from starlette.concurrency import run_in_threadpool
+    if not pode_administrar(usuario, 'producao'):
+        raise HTTPException(403, 'Apenas administrador.')
+    async with request.form() as form:
+        arquivo = form.get('arquivo')
+        if len(form.multi_items()) != 1 or not hasattr(arquivo, 'read'):
+            raise HTTPException(422, 'Envie um único arquivo ZIP.')
+        bruto = await arquivo.read(MAX_ZIP + 1)
+    pacote = await run_in_threadpool(lambda: ler_pacote(bruto, nome_json='bateria.json', esquema=BateriaIndividual))
+    return {'original': pacote.documento, 'imagens': mapa_pacote(pacote, bruto)}
+
+@app.post('/admin/importacoes/baterias/{aula_id}')
+async def importar_bateria_individual(aula_id: int, request: Request, db: Session = Depends(get_db), usuario: Usuario = Depends(get_usuario_atual)):
+    import json
+    from app.importacao_bateria import importar_bateria, BateriaIndividual
+    from app.pacote_curso import ler_pacote, mapa_pacote, MAX_ZIP, MAX_JSON, _objeto_unico
+    from app.imagens_storage import obter_storage_imagens
+    from starlette.concurrency import run_in_threadpool
+    if not pode_administrar(usuario, 'producao'):
+        raise HTTPException(403, 'Apenas administrador.')
+    async with request.form() as form:
+        arquivo, conversao = form.get('arquivo'), form.get('convertido')
+        if len(form.multi_items()) != 2 or set(form.keys()) != {'arquivo', 'convertido'} or not hasattr(arquivo, 'read') or not hasattr(conversao, 'read'):
+            raise HTTPException(422, 'Solicitação inválida.')
+        bruto = await arquivo.read(MAX_ZIP + 1)
+        convertido_bytes = await conversao.read(MAX_JSON + 1)
+        nome = arquivo.filename or ''
+    if len(convertido_bytes) > MAX_JSON:
+        raise HTTPException(413, 'Conteúdo convertido excede o limite.')
+    try:
+        convertido = json.loads(convertido_bytes, object_pairs_hook=_objeto_unico)
+        if nome.lower().endswith('.zip'):
+            pacote = await run_in_threadpool(lambda: ler_pacote(bruto, nome_json='bateria.json', esquema=BateriaIndividual))
+            return await run_in_threadpool(importar_bateria, db, usuario.id, aula_id, pacote.documento, convertido, mapa_pacote(pacote, bruto), pacote, obter_storage_imagens())
+        if not nome.lower().endswith('.json') or len(bruto) > MAX_JSON:
+            raise HTTPException(422, 'Envie um JSON ou ZIP válido.')
+        original = json.loads(bruto.decode('utf-8-sig'), object_pairs_hook=_objeto_unico)
+        return await run_in_threadpool(importar_bateria, db, usuario.id, aula_id, original, convertido)
+    except (ValueError, UnicodeError, RecursionError):
+        db.rollback()
+        raise HTTPException(422, 'JSON inválido.') from None
