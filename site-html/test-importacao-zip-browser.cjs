@@ -47,12 +47,16 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
   const simples=JSON.parse(JSON.stringify(doc));
   simples.disciplinas[0].assuntos[0].resumos[0].texto_markdown=estilos;
   for(const questao of simples.disciplinas[0].assuntos[0].baterias[0].questoes)questao.enunciado_markdown=estilos;
+  simples.disciplinas[0].assuntos[0].baterias[0].questoes[0].enunciado_markdown += ' <https://exemplo.com/a> <http://exemplo.com/b >';
   await page.locator('#arquivoImportacao').setInputFiles({name:'curso.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(simples))});
   await page.locator('#importarCurso').click();
   await page.waitForFunction(()=>document.querySelector('#statusImportacao').textContent.includes('Curso 2 importado com sucesso'),null,{timeout:30000});
+  assert.doesNotMatch(await page.locator('#statusImportacao').textContent(), /HTML escrito no Markdown/);
   assert.equal(await page.evaluate(()=>window.jsonEnviado.original.curso.nome),'Curso');
   assert.equal(await page.evaluate(()=>window.jsonEnviado.convertido.curso.uf),ufTeste);
   const convertido = await page.evaluate(()=>window.jsonEnviado.convertido.disciplinas[0].assuntos[0]);
+  assert.match(convertido.baterias[0].questoes[0].enunciado_markdown, /<a href="https:\/\/exemplo\.com\/a">/);
+  assert.match(convertido.baterias[0].questoes[0].enunciado_markdown, /&lt;http:\/\/exemplo\.com\/b &gt;/);
   for (const campo of [convertido.resumos[0].texto_markdown,convertido.baterias[0].questoes[0].enunciado_markdown,convertido.baterias[0].questoes[0].comentario_markdown,convertido.baterias[0].questoes[0].alternativas.A]) verificar(campo);
   const seguranca = await page.evaluate(() => {
     const conv = (s, op={}) => TeoriaMarkdown.converter(s,{sublinhado:true,...op}).html;
@@ -71,6 +75,29 @@ const server=http.createServer((req,res)=>{const p=new URL(req.url,'http://local
   assert.match(casos[3], /<ol>/); assert.match(casos[3], /<li>Primeiro<\/li>/);
   assert.match(casos[4], /<ol>/); assert.match(casos[4], /2\./);
   assert.match(casos[5], /<strong>2026<\/strong>/); assert.match(casos[6], /<table>/);
+  const referencias = await page.evaluate(() => {
+    const entradas = [
+      '<https://exemplo.com/caminho>', '<http://exemplo.com/caminho>',
+      '<https://exemplo.com/caminho >', '<http://exemplo.com/caminho >',
+      '<www.exemplo.com/caminho>', '<pessoa@exemplo.com>',
+      '<mailto:pessoa@exemplo.com>', '<javascript:alert(1)>',
+      '<script>alert(1)</script>', '<img src=x onerror=alert(1)>',
+      '<div class="exemplo">texto</div>', '<u>texto</u>',
+      '**negrito** *itálico* <u>sublinhado</u>\n\n- item\n\n| A | B |\n|---|---|\n| 1 | 2 |'
+    ];
+    return entradas.map(s => TeoriaMarkdown.converter(s, {sublinhado:true}));
+  });
+  const avisoHtml = r => r.avisos.some(a => a.startsWith('HTML escrito'));
+  for (const r of referencias.slice(0,8)) assert.equal(avisoHtml(r),false);
+  for (const r of referencias.slice(8,11)) assert.equal(avisoHtml(r),true);
+  assert.equal(avisoHtml(referencias[11]),false);
+  assert.equal(avisoHtml(referencias[12]),false);
+  assert.match(referencias[0].html, /<a href="https:\/\/exemplo\.com\/caminho">https:\/\/exemplo\.com\/caminho<\/a>/);
+  assert.doesNotMatch(referencias[1].html, /href=/); assert.match(referencias[1].html, /http:\/\/exemplo\.com\/caminho/);
+  for (const r of referencias.slice(2,5)) assert.match(r.html, /&lt;.*&gt;/);
+  for (const r of referencias.slice(5,8)) assert.doesNotMatch(r.html, /href=/);
+  for (const r of referencias.slice(8,11)) assert.doesNotMatch(r.html, /<(?:script|img|div)\b/i);
+  for (const tag of ['strong','em','u','ul','table']) assert.match(referencias[12].html, new RegExp('<' + tag + '[ >]'));
   await page.evaluate(()=>{window.falhar=true;});
   await page.locator('#arquivoImportacao').setInputFiles({name:'curso.zip',mimeType:'application/zip',buffer:Buffer.from('zip')});
   await page.locator('#importarCurso').click();

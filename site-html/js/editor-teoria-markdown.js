@@ -250,7 +250,9 @@
     md.renderer.rules.table_close = () => "</table></figure>\n";
     const htmlParaAviso = opcoes.sublinhado && !opcoes.descricaoPublica
       ? texto.replace(/<u>((?:(?!<\/?u>)[\s\S])+)<\/u>/g, "$1") : texto;
-    if (/<\/?[a-z][^>]*>/i.test(htmlParaAviso)) avisos.add("HTML escrito no Markdown será exibido como texto; não será executado nem interpretado.");
+    // Uma tag tem nome seguido de espaço, / ou >. Endereços como
+    // <https://...>, <www.exemplo.com> e <nome@exemplo.com> não são tags.
+    if (/<\/?[a-z][a-z0-9-]*(?=[\s/>])[^>]*>/i.test(htmlParaAviso)) avisos.add("HTML escrito no Markdown será exibido como texto; não será executado nem interpretado.");
     if (/~~/.test(texto)) avisos.add("Marcadores de texto riscado serão mantidos literalmente.");
     const ambiente = {};
     const tokens = md.parse(texto, ambiente);
