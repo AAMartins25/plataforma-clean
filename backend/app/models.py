@@ -1322,7 +1322,7 @@ class CupomDesconto(Base):
     percentual_desconto = Column(
         Integer,
         nullable=False,
-        default=12
+        default=10
     )
 
     ativo = Column(

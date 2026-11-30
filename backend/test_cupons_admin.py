@@ -50,7 +50,7 @@ def test_geracao(ambiente,quantidade):
     novos=r.json()
     assert len(novos)==quantidade
     assert len({x['codigo'] for x in novos})==quantidade
-    assert all(re.fullmatch('[A-Z]{2}[0-9]{3}',x['codigo']) and x['ativo'] and x['vendedor_id'] is None and x['percentual_desconto']==12 for x in novos)
+    assert all(re.fullmatch('[A-Z]{2}[0-9]{3}',x['codigo']) and x['ativo'] and x['vendedor_id'] is None and x['percentual_desconto']==10 for x in novos)
     with f() as db:assert db.query(m.CupomDesconto).count()==quantidade+1
     assert len(c.get('/admin/cupons-desconto').json())==quantidade+1
 
@@ -96,11 +96,12 @@ def test_vendedores_vinculo_status_e_compra(ambiente):
     assert c.put(url+'/vendedor',json={'vendedor_id':999}).status_code==404
     assert c.put(url+'/vendedor',json={'vendedor_id':2}).status_code==400
     assert c.put(url+'/vendedor',json={'vendedor_id':1}).status_code==200
-    assert c.post('/cupons-desconto/validar',json={'codigo_cupom':novo['codigo']}).json()['percentual_desconto']==12
+    assert c.post('/cupons-desconto/validar',json={'codigo_cupom':novo['codigo']}).json()['percentual_desconto']==10
     main.app.dependency_overrides[main.get_usuario_atual]=lambda:SimpleNamespace(id=1,email='1@teste.local',is_admin=False)
     r=c.post('/checkout/mercadopago',json={'tempo_acesso_id':1,'codigo_cupom':novo['codigo']})
-    assert r.status_code==200 and r.json()['valor_cents']==4391,r.text
+    assert r.status_code==200 and r.json()['valor_cents']==4491,r.text
     post.assert_called_once()
+    assert post.call_args.kwargs['json']['items'][0]['unit_price'] == 44.91
     main.app.dependency_overrides[main.get_usuario_atual]=lambda:SimpleNamespace(id=2,is_admin=True, tipo_admin="admin_geral")
     assert c.put(url+'/status?ativo=false',json={}).json()['ativo'] is False
     assert c.post('/cupons-desconto/validar',json={'codigo_cupom':novo['codigo']}).status_code==400
@@ -137,3 +138,12 @@ def test_listas_vazias(ambiente):
     with f() as db:db.query(m.CupomDesconto).delete();db.query(m.Vendedor).delete();db.commit()
     assert c.get('/admin/cupons-desconto').json()==[]
     assert c.get('/admin/vendedores').json()==[]
+
+
+def test_padrao_modelo(ambiente):
+    _, _, factory, _, _ = ambiente
+    with factory() as db:
+        cupom = m.CupomDesconto(codigo='ZZ999', vendedor_id=None, ativo=False)
+        db.add(cupom)
+        db.commit()
+        assert cupom.percentual_desconto == 10

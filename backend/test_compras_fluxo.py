@@ -301,3 +301,25 @@ def test_concessao_admin_apos_confirmacao_sem_ativar_venda(ambiente_compra):
         assert db.query(m.ContratacaoCurso).filter_by(usuario_id=1, curso_id=1, origem='ADMIN').count() == 1
         assert db.query(m.Pagamento).count() == 0
     post.assert_not_called()
+
+
+def test_alterar_cupom_preserva_preferencia_e_pagamento_anterior(ambiente_compra):
+    _, cliente, factory, post, _ = ambiente_compra
+    anterior = cliente.post('/checkout/mercadopago', json={
+        'tempo_acesso_id': 1, 'codigo_cupom': 'AW265'}).json()
+    assert anterior['valor_cents'] == 4391
+    with factory() as db:
+        cupom = db.query(m.CupomDesconto).one()
+        cupom.percentual_desconto = 10
+        db.commit()
+    resposta_mp = Mock(status_code=201)
+    resposta_mp.json.return_value = {'id': 'pref_nova', 'init_point': 'https://example.com/nova', 'collector_id': 123456}
+    post.return_value = resposta_mp
+    nova = cliente.post('/checkout/mercadopago', json={
+        'tempo_acesso_id': 1, 'codigo_cupom': 'AW265'})
+    assert nova.status_code == 200, nova.text
+    assert nova.json()['valor_cents'] == 4491
+    assert post.call_args.kwargs['json']['items'][0]['unit_price'] == 44.91
+    with factory() as db:
+        pagamento = db.get(m.Pagamento, anterior['pagamento_id'])
+        assert (pagamento.valor_cents, pagamento.mp_preference_id, pagamento.codigo_cupom) == (4391, 'pref_teste', 'AW265')
