@@ -55,7 +55,6 @@ body.curso-info-page .curso-info-comercial h2 { font-size: 1.5rem; }
 }
 .curso-info-diferenciais li { display: flex; align-items: baseline; gap: 0.55rem; }
 .curso-info-diferenciais li::before { content: ""; flex: 0 0 0.4rem; height: 0.4rem; border-radius: 50%; background: #168345; align-self: flex-start; margin-top: 0.5em; }
-.curso-info-chamada-teste { margin: 0.85rem 0 0; color: #08723b; font-size: 1.125rem; font-weight: 750; text-align: center; }
 .curso-info-section-toggle, .curso-info-section-heading {
   display: flex;
   align-items: center;
