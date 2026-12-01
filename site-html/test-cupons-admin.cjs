@@ -6,7 +6,7 @@ const source=fs.readFileSync(__dirname+'/js/admin-cupons.js','utf8');
 async function montar({erro=false,vendedores=[{id:1,nome:'Parceiro',ativo:true}],timeout=false}={}) {
   const elementos={};
   function elemento(){return {value:'',style:{display:'none'},innerHTML:'',textContent:'',disabled:false,listeners:{},children:[],addEventListener(tipo,fn){this.listeners[tipo]=fn},focus(){this.focado=true},replaceChildren(){this.children=[]},append(...nodes){this.children.push(...nodes)},showModal(){this.open=true},close(){this.open=false;this.listeners.close?.()}}}
-  const document={getElementById(id){return elementos[id]??=elemento()},createElement(){return elemento()}};
+  const document={getElementById(id){return elementos[id]??=elemento()},createElement(){return elemento()},querySelectorAll(){return []}};
   const cupons=[{id:1,codigo:'AB001',vendedor_id:null,ativo:false,percentual_desconto:12},{id:2,codigo:'AB002',vendedor_id:1,ativo:true,percentual_desconto:12}];
   const calls=[],alerts=[];
   let falhar=erro,resposta='0';

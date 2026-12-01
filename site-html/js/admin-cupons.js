@@ -148,6 +148,7 @@
       estadoDados = "pronto";
       renderizarCupons(cuponsCarregados);
       renderizarPesquisa();
+      if (modalBuscaAtribuidos.open) renderizarBuscaAtribuidos();
       return true;
 
     } catch (err) {
@@ -158,6 +159,7 @@
       const mensagem = `<div class="assunto">Erro ao carregar cupons: ${escapeHtml(mensagemErro(err))}</div>`;
       listaCuponsDisponiveis.innerHTML = listaCuponsAtribuidos.innerHTML = mensagem;
       renderizarPesquisa();
+      if (modalBuscaAtribuidos.open) renderizarBuscaAtribuidos();
       return false;
     }
   }
@@ -421,15 +423,17 @@
     return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
   }
 
-  function renderizarVendedoresModal() {
-    const termo = normalizarBusca(buscaVendedor.value);
+  function correspondeVendedor(vendedor, termo) {
     const digitos = termo.replace(/\D/g, "");
     const buscaCpf = digitos && /^[\d.\-\/\s]+$/.test(termo);
-    const vendedores = vendedoresCarregados.filter(v => v.ativo && (
-      !termo || normalizarBusca(v.nome).includes(termo) ||
-      normalizarBusca(v.email).includes(termo) ||
-      (buscaCpf && String(v.cpf_cnpj || "").replace(/\D/g, "").includes(digitos))
-    ));
+    return !termo || normalizarBusca(vendedor.nome).includes(termo) ||
+      normalizarBusca(vendedor.email).includes(termo) ||
+      (buscaCpf && String(vendedor.cpf_cnpj || "").replace(/\D/g, "").includes(digitos));
+  }
+
+  function renderizarVendedoresModal() {
+    const termo = normalizarBusca(buscaVendedor.value);
+    const vendedores = vendedoresCarregados.filter(v => v.ativo && correspondeVendedor(v, termo));
     listaModalVendedores.replaceChildren();
     if (!vendedores.length) {
       const vazio = document.createElement("p");
@@ -481,6 +485,100 @@
       salvandoVinculo = false; confirmarVinculo.disabled = false;
       document.getElementById("cancelarVinculo").disabled = false;
     }
+  });
+
+  const modalBuscaAtribuidos = document.getElementById("modalBuscarAtribuidos");
+  const buscaAtribuido = document.getElementById("buscaAtribuido");
+  const listaVendedoresBusca = document.getElementById("vendedoresBuscaAtribuido");
+  const resultadosAtribuidos = document.getElementById("resultadosBuscaAtribuido");
+  const tiposBusca = document.querySelectorAll('input[name="tipoBuscaAtribuido"]');
+  let tipoBuscaAtribuido = "codigo";
+  let vendedorBuscaId = null;
+
+  function mostrarCuponsAtribuidos(cupons) {
+    resultadosAtribuidos.replaceChildren();
+    if (!cupons.length) {
+      resultadosAtribuidos.textContent = "Nenhum cupom atribuído encontrado.";
+      return;
+    }
+    cupons.forEach(cupom => {
+      const item = document.createElement("div");
+      item.className = "assunto";
+      const codigo = document.createElement("b");
+      codigo.textContent = cupom.codigo;
+      const detalhes = document.createElement("div");
+      detalhes.textContent = `Desconto: ${cupom.percentual_desconto}% | Vendedor: ${obterNomeVendedor(cupom.vendedor_id)} | Status: ${cupom.ativo ? "Ativo" : "Inativo"}`;
+      item.append(codigo, detalhes);
+      resultadosAtribuidos.append(item);
+    });
+  }
+
+  function renderizarBuscaAtribuidos() {
+    listaVendedoresBusca.replaceChildren();
+    resultadosAtribuidos.replaceChildren();
+    listaVendedoresBusca.hidden = tipoBuscaAtribuido !== "vendedor";
+    if (estadoDados !== "pronto") {
+      resultadosAtribuidos.textContent = estadoDados === "carregando" ? "Carregando cupons..." : "Não foi possível carregar os dados. Feche e tente novamente.";
+      return;
+    }
+    const termo = normalizarBusca(buscaAtribuido.value);
+    const atribuidos = cuponsCarregados.filter(c => c.vendedor_id !== null);
+    if (tipoBuscaAtribuido === "codigo") {
+      if (termo) mostrarCuponsAtribuidos(atribuidos.filter(c => normalizarBusca(c.codigo).includes(termo)));
+      return;
+    }
+    const ids = new Set(atribuidos.map(c => c.vendedor_id));
+    const vendedores = vendedoresCarregados.filter(v => ids.has(v.id) && correspondeVendedor(v, termo));
+    if (!vendedores.length) {
+      const vazio = document.createElement("p");
+      vazio.textContent = "Nenhum vendedor encontrado.";
+      listaVendedoresBusca.append(vazio);
+    }
+    vendedores.forEach(vendedor => {
+      const label = document.createElement("label");
+      label.className = "modal-vendedor-opcao";
+      const radio = document.createElement("input");
+      radio.type = "radio"; radio.name = "vendedorBuscaAtribuido"; radio.value = vendedor.id;
+      radio.checked = vendedorBuscaId === vendedor.id;
+      radio.addEventListener("change", () => {
+        vendedorBuscaId = vendedor.id;
+        mostrarCuponsAtribuidos(atribuidos.filter(c => c.vendedor_id === vendedor.id));
+      });
+      const nome = document.createElement("span");
+      nome.textContent = vendedor.nome;
+      label.append(radio, nome);
+      listaVendedoresBusca.append(label);
+    });
+    if (vendedores.some(v => v.id === vendedorBuscaId)) {
+      mostrarCuponsAtribuidos(atribuidos.filter(c => c.vendedor_id === vendedorBuscaId));
+    } else {
+      vendedorBuscaId = null;
+    }
+  }
+
+  tiposBusca.forEach(radio => radio.addEventListener("change", () => {
+    if (!radio.checked) return;
+    tipoBuscaAtribuido = radio.value; vendedorBuscaId = null; buscaAtribuido.value = "";
+    document.getElementById("rotuloBuscaAtribuido").textContent = tipoBuscaAtribuido === "codigo" ? "Código do cupom" : "Nome, CPF ou e-mail do vendedor";
+    buscaAtribuido.placeholder = tipoBuscaAtribuido === "codigo" ? "Digite o código do cupom" : "Nome, CPF ou e-mail";
+    renderizarBuscaAtribuidos(); buscaAtribuido.focus();
+  }));
+  buscaAtribuido.addEventListener("input", renderizarBuscaAtribuidos);
+  document.getElementById("btnLocalizarAtribuido").addEventListener("click", async () => {
+    modalBuscaAtribuidos.showModal();
+    buscaAtribuido.focus();
+    if (estadoDados === "erro") {
+      const carga = carregarDados(); renderizarBuscaAtribuidos(); await carga;
+    }
+    if (modalBuscaAtribuidos.open) renderizarBuscaAtribuidos();
+  });
+  document.getElementById("fecharBuscaAtribuido").addEventListener("click", () => modalBuscaAtribuidos.close());
+  modalBuscaAtribuidos.addEventListener("close", () => {
+    tipoBuscaAtribuido = "codigo"; vendedorBuscaId = null; buscaAtribuido.value = "";
+    tiposBusca.forEach(radio => { radio.checked = radio.value === "codigo"; });
+    document.getElementById("rotuloBuscaAtribuido").textContent = "Código do cupom";
+    buscaAtribuido.placeholder = "Digite o código do cupom";
+    listaVendedoresBusca.replaceChildren(); resultadosAtribuidos.replaceChildren();
   });
 
   window.gerenciarVinculoCupom =
