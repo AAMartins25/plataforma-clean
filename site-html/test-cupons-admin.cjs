@@ -5,7 +5,8 @@ const vm=require('node:vm');
 const source=fs.readFileSync(__dirname+'/js/admin-cupons.js','utf8');
 async function montar({erro=false,vendedores=[{id:1,nome:'Parceiro',ativo:true}],timeout=false}={}) {
   const elementos={};
-  const document={getElementById(id){return elementos[id]??={value:'',style:{display:'none'},innerHTML:'',textContent:'',disabled:false,listeners:{},addEventListener(tipo,fn){this.listeners[tipo]=fn},focus(){this.focado=true}}}};
+  function elemento(){return {value:'',style:{display:'none'},innerHTML:'',textContent:'',disabled:false,listeners:{},children:[],addEventListener(tipo,fn){this.listeners[tipo]=fn},focus(){this.focado=true},replaceChildren(){this.children=[]},append(...nodes){this.children.push(...nodes)},showModal(){this.open=true},close(){this.open=false;this.listeners.close?.()}}}
+  const document={getElementById(id){return elementos[id]??=elemento()},createElement(){return elemento()}};
   const cupons=[{id:1,codigo:'AB001',vendedor_id:null,ativo:false,percentual_desconto:12},{id:2,codigo:'AB002',vendedor_id:1,ativo:true,percentual_desconto:12}];
   const calls=[],alerts=[];
   let falhar=erro,resposta='0';
@@ -48,7 +49,7 @@ test('remoção funciona sem vendedores ativos e atualiza pesquisa',async()=>{
  assert.match(e.listaCuponsDisponiveis.innerHTML,/AB002/);assert.match(e.listaResultadoBuscaCupom.innerHTML,/Sem vínculo/);
 });
 test('atribuição e status recarregam todas as representações',async()=>{
- const x=await montar(),e=x.elementos;x.setResposta('1');await x.context.window.gerenciarVinculoCupom(1);
+ const x=await montar(),e=x.elementos;await x.context.window.gerenciarVinculoCupom(1);e.listaModalVendedores.children[0].children[0].listeners.change();await e.formVincularVendedor.listeners.submit({preventDefault(){}});
  assert.match(e.listaCuponsAtribuidos.innerHTML,/AB001/);
  e.buscaCupom.value='AB001';e.buscaCupom.listeners.input();await x.context.window.alterarStatusCupom(1,true);assert.match(e.listaResultadoBuscaCupom.innerHTML,/Desativar/);
 });

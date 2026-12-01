@@ -408,6 +408,81 @@
   );
 
 
+  const modalVendedor = document.getElementById("modalVincularVendedor");
+  const buscaVendedor = document.getElementById("buscaVendedor");
+  const listaModalVendedores = document.getElementById("listaModalVendedores");
+  const msgModalVendedor = document.getElementById("msgModalVendedor");
+  const confirmarVinculo = document.getElementById("confirmarVinculo");
+  let cupomModal = null;
+  let vendedorSelecionado = null;
+  let salvandoVinculo = false;
+
+  function normalizarBusca(valor) {
+    return String(valor || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
+  }
+
+  function renderizarVendedoresModal() {
+    const termo = normalizarBusca(buscaVendedor.value);
+    const digitos = termo.replace(/\D/g, "");
+    const buscaCpf = digitos && /^[\d.\-\/\s]+$/.test(termo);
+    const vendedores = vendedoresCarregados.filter(v => v.ativo && (
+      !termo || normalizarBusca(v.nome).includes(termo) ||
+      normalizarBusca(v.email).includes(termo) ||
+      (buscaCpf && String(v.cpf_cnpj || "").replace(/\D/g, "").includes(digitos))
+    ));
+    listaModalVendedores.replaceChildren();
+    if (!vendedores.length) {
+      const vazio = document.createElement("p");
+      vazio.textContent = termo ? "Nenhum vendedor encontrado." : "Não há vendedores ativos cadastrados.";
+      listaModalVendedores.append(vazio);
+    }
+    vendedores.forEach(v => {
+      const label = document.createElement("label");
+      label.className = "modal-vendedor-opcao";
+      const radio = document.createElement("input");
+      radio.type = "radio"; radio.name = "vendedorModal"; radio.value = v.id;
+      radio.checked = vendedorSelecionado === v.id;
+      radio.addEventListener("change", () => {
+        vendedorSelecionado = v.id;
+        confirmarVinculo.disabled = false;
+        msgModalVendedor.textContent = "";
+      });
+      const nome = document.createElement("span");
+      nome.textContent = v.nome;
+      label.append(radio, nome);
+      listaModalVendedores.append(label);
+    });
+  }
+
+  buscaVendedor.addEventListener("input", renderizarVendedoresModal);
+  document.getElementById("cancelarVinculo").addEventListener("click", () => {
+    if (!salvandoVinculo) modalVendedor.close();
+  });
+  modalVendedor.addEventListener("cancel", event => {
+    if (salvandoVinculo) event.preventDefault();
+  });
+  modalVendedor.addEventListener("close", () => {
+    buscaVendedor.value = ""; listaModalVendedores.replaceChildren();
+    msgModalVendedor.textContent = ""; cupomModal = null; vendedorSelecionado = null;
+  });
+  document.getElementById("formVincularVendedor").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (salvandoVinculo || !cupomModal || !vendedoresCarregados.some(v => v.ativo && v.id === vendedorSelecionado)) return;
+    salvandoVinculo = true; confirmarVinculo.disabled = true;
+    document.getElementById("cancelarVinculo").disabled = true;
+    try {
+      await apiPutAuth(`/admin/cupons-desconto/${cupomModal.id}/vendedor`, { vendedor_id: vendedorSelecionado });
+      const atualizou = await carregarDados();
+      modalVendedor.close();
+      alert("Vínculo efetuado com sucesso." + (atualizou ? "" : " Não foi possível atualizar as listagens."));
+    } catch (err) {
+      msgModalVendedor.textContent = "Erro ao vincular vendedor: " + mensagemErro(err);
+    } finally {
+      salvandoVinculo = false; confirmarVinculo.disabled = false;
+      document.getElementById("cancelarVinculo").disabled = false;
+    }
+  });
+
   window.gerenciarVinculoCupom =
     async function (cupomId) {
 
@@ -421,6 +496,17 @@
           "Cupom não encontrado."
         );
 
+        return;
+      }
+
+      if (cupom.vendedor_id === null) {
+        cupomModal = cupom;
+        vendedorSelecionado = null;
+        confirmarVinculo.disabled = true;
+        document.getElementById("cupomModalVendedor").textContent = `Cupom: ${cupom.codigo}`;
+        renderizarVendedoresModal();
+        modalVendedor.showModal();
+        buscaVendedor.focus();
         return;
       }
 
