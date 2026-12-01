@@ -334,6 +334,7 @@
         estaAberto
             ? "none"
             : "block";
+        if (!estaAberto) areaCuponsDisponiveis.style.display = "none";
     }
     );
 
@@ -794,6 +795,7 @@
         estaAberto
             ? "none"
             : "block";
+        if (!estaAberto) areaCuponsAtribuidos.style.display = "none";
     }
     );
 

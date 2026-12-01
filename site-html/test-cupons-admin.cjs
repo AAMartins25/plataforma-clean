@@ -71,3 +71,17 @@ test('resposta incompatível termina carregamento em erro',async()=>{
  const x=await montar();x.context.apiGetAuth=async()=>({});await x.context.window.alterarStatusCupom(1,true);
  assert.match(x.elementos.listaCuponsAtribuidos.innerHTML,/Resposta inválida/);
 });
+
+test('seções funcionam como acordeão e podem ficar ambas fechadas', async()=>{
+ const {elementos:e}=await montar();
+ e.tituloCuponsDisponiveis.listeners.click();
+ assert.equal(e.areaCuponsDisponiveis.style.display,'block');assert.equal(e.areaCuponsAtribuidos.style.display,'none');
+ e.tituloCuponsAtribuidos.listeners.click();
+ assert.equal(e.areaCuponsDisponiveis.style.display,'none');assert.equal(e.areaCuponsAtribuidos.style.display,'block');
+ e.tituloCuponsAtribuidos.listeners.click();
+ assert.equal(e.areaCuponsDisponiveis.style.display,'none');assert.equal(e.areaCuponsAtribuidos.style.display,'none');
+ e.tituloCuponsAtribuidos.listeners.click();e.tituloCuponsDisponiveis.listeners.click();
+ assert.equal(e.areaCuponsDisponiveis.style.display,'block');assert.equal(e.areaCuponsAtribuidos.style.display,'none');
+ e.tituloCuponsDisponiveis.listeners.click();
+ assert.equal(e.areaCuponsDisponiveis.style.display,'none');assert.equal(e.areaCuponsAtribuidos.style.display,'none');
+});
