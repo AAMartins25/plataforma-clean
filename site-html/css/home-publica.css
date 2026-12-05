@@ -114,7 +114,7 @@ body.home-page {
 .home-page .home-brand-wordmark { display: flex; flex-direction: column; align-items: center; align-self: flex-start; min-width: 0; position: relative; top: var(--home-wordmark-top); }
 .home-page .home-brand-name { font-size: clamp(1.5625rem, calc(4.5vw * var(--home-ui-scale)), 2.75rem); font-weight: 800; letter-spacing: -0.045em; white-space: nowrap; }
 .home-page .home-brand-name > span:first-child { color: #0047AB; font-weight: 720; background: none; padding: 0 0.045em; }
-.home-page .home-brand-online { color: #EBA832; font-weight: 440; }
+.home-page .home-brand-online { color: #5F9EA0; font-weight: 440; }
 .home-page .home-header.ro-header .ro-header-access .home-icon-btn {
   display: inline-flex;
   align-items: center;
@@ -141,7 +141,7 @@ body.home-page {
 .home-page .home-header .home-nav-center .home-icon-btn > span { display: none; }
 .home-page .home-cursos-disponiveis-card .home-cursos-toggle-icon { display: none !important; }
 .home-page .home-header.ro-header .ro-header-navigation .home-icon-btn { color: var(--home-navy); min-width: 2.75rem; }
-.home-page .home-person-icon { width: 1.99375rem; height: 1.99375rem; flex-shrink: 0; color: #CD7F32; }
+.home-page .home-person-icon { width: 1.99375rem; height: 1.99375rem; flex-shrink: 0; color: #5F9EA0; }
 .home-page main.container { max-width: 57.5rem; margin: 1.625rem auto; padding: 0 1.25rem; }
 .home-page main > .card {
   background: #fff;
