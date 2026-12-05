@@ -340,8 +340,8 @@ body.home-page {
   .home-page main > .home-localizar-card { padding-block: calc(0.774375rem - 0.165px); }
 }
 
-/* Amplia o intervalo antes do atendimento em 10%. */
-.home-page main > .home-atendimento-card { margin-top: 1.5125rem; }
+/* Ajusta o intervalo antes do atendimento. */
+.home-page main > .home-atendimento-card { margin-top: 1.406625rem; }
 @media (max-width: 600px) {
-  .home-page main > .home-atendimento-card { margin-top: 1.2375rem; }
+  .home-page main > .home-atendimento-card { margin-top: 1.150875rem; }
 }
