@@ -10,12 +10,6 @@
   <link rel="stylesheet" href="css/home-cursos-cabecalhos.css?v=3">
   <link rel="stylesheet" href="css/home-navegacao.css?v=1">
   <script src="js/rodape.js" defer></script>
-<style>
-.home-escolaridade-filtro { display:flex; align-items:center; gap:.75rem; flex-wrap:wrap; margin-top:.75rem; }
-.home-escolaridade-filtro label { font-weight:600; }
-.home-escolaridade-filtro select { box-sizing:border-box; max-width:100%; min-height:44px; padding:.55rem; border:1px solid #ddd; border-radius:.375rem; font:inherit; }
-@media (max-width:480px) { .home-escolaridade-filtro select { width:100%; font-size:16px; } }
-</style>
 </head>
 
 <body class="home-page">
@@ -112,20 +106,10 @@
     <div class="home-localizar">
       <label for="buscaCurso"><svg class="home-section-icon" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="2.5"/><path d="m18 18 7 7" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></label>
       <div class="home-search-field">
-        <input id="buscaCurso" type="text" aria-label="Localizar resumo" placeholder="Localizar resumo: digito o nome ou palavra(s)-chave"
+        <input id="buscaCurso" type="text" aria-label="Localizar resumo" placeholder="Digite o nome completo ou palavra(s)-chave"
           oninput="renderizarCursosPublicos()">
-        <span class="home-search-placeholder" aria-hidden="true">Localizar resumo: digito o nome ou palavra(s)-chave</span>
+        <span class="home-search-placeholder" aria-hidden="true">Digite o nome completo ou palavra(s)-chave</span>
       </div>
-    </div>
-    <div class="home-escolaridade-filtro">
-      <label for="filtroEscolaridadePublico">Escolaridade</label>
-      <select id="filtroEscolaridadePublico" onchange="mostrarTodosCursos = false; renderizarCursosPublicos()">
-        <option value="">Todas</option>
-        <option value="Nível Superior">Nível Superior</option>
-<option value="Nível Médio">Nível Médio</option>
-<option value="Nível Fundamental">Nível Fundamental</option>
-<option value="Nível Fundamental incompleto">Nível Fundamental incompleto</option>
-      </select>
     </div>
   </div>
 
