@@ -141,7 +141,7 @@ body.home-page {
 .home-page .home-header .home-nav-center .home-icon-btn > span { display: none; }
 .home-page .home-cursos-disponiveis-card .home-cursos-toggle-icon { display: none !important; }
 .home-page .home-header.ro-header .ro-header-navigation .home-icon-btn { color: var(--home-navy); min-width: 2.75rem; }
-.home-page .home-person-icon { width: 1.99375rem; height: 1.99375rem; flex-shrink: 0; color: #EBA832; }
+.home-page .home-person-icon { width: 1.99375rem; height: 1.99375rem; flex-shrink: 0; color: #CD7F32; }
 .home-page main.container { max-width: 57.5rem; margin: 1.625rem auto; padding: 0 1.25rem; }
 .home-page main > .card {
   background: #fff;
