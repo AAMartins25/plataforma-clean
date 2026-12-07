@@ -5,7 +5,9 @@ import json
 import re
 from html.parser import HTMLParser
 from fastapi import HTTPException
-from sqlalchemy import func, text
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+from app.nomes_cursos import conflito_nome, erro_nome_ativo, recusar_conflito
 from pydantic import ValidationError
 from app import models as m
 from app.aulas import validar_conclusao
@@ -132,6 +134,17 @@ def preparar(original, convertido, mapa=None):
 
 
 def importar(db, usuario_id, chave, original, convertido, *, mapa=None, digest_pacote=None, preparar_imagens=None, antes_commit=None):
+    try:
+        return _importar(db, usuario_id, chave, original, convertido, mapa=mapa,
+                         digest_pacote=digest_pacote, preparar_imagens=preparar_imagens,
+                         antes_commit=antes_commit)
+    except IntegrityError as exc:
+        if erro_nome_ativo(exc):
+            recusar_conflito()
+        raise
+
+
+def _importar(db, usuario_id, chave, original, convertido, *, mapa=None, digest_pacote=None, preparar_imagens=None, antes_commit=None):
     if not isinstance(chave, str) or not re.fullmatch(r'[A-Za-z0-9_-]{16,64}', chave):
         raise HTTPException(422, 'Chave de idempotência inválida.')
     dados = preparar(original, convertido, mapa)
@@ -145,13 +158,14 @@ def importar(db, usuario_id, chave, original, convertido, *, mapa=None, digest_p
     if anterior:
         if anterior.usuario_id != usuario_id or anterior.hash_requisicao != digest:
             raise HTTPException(409, 'Chave de importação já usada para outra solicitação.')
-        return {'curso_id': anterior.curso_id, 'repetida': True}
+        resultado = {'curso_id': anterior.curso_id, 'repetida': True}
+        if not db.get(m.Curso, anterior.curso_id).ativo:
+            resultado['curso_inativo'] = True
+        return resultado
     c = dados['curso']
     nome = c['nome'].strip()
-    if db.bind.dialect.name == 'postgresql':
-        db.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:nome, 0))'), {'nome':'curso_nome:' + nome.lower()})
-    if db.query(m.Curso.id).filter(func.lower(m.Curso.nome) == nome.lower()).first():
-        raise HTTPException(409, 'Já existe um curso com esse nome.')
+    if conflito_nome(db, nome):
+        recusar_conflito()
     if preparar_imagens:
         substituicoes = preparar_imagens(db)
         def substituir(valor):

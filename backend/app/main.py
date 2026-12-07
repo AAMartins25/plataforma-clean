@@ -1,3 +1,4 @@
+from app.nomes_cursos import conflito_nome, erro_nome_ativo, recusar_conflito
 from app.respostas_bateria import validar_respostas
 from app.registros_html import para_leitura as registro_para_leitura, texto_visivel
 from app.questoes_html import preparar_questao, formatos as formatos_questao
@@ -928,29 +929,19 @@ def criar_curso(curso: CursoCreate, db: Session = Depends(get_db),
                   usuario: Usuario = Depends(exigir_admin_intermediario)):
     nome = curso.nome.strip()
 
-    if db.bind.dialect.name == "postgresql":
-        db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:nome, 0))"), {"nome": "curso_nome:" + nome.lower()})
-    existente = db.query(Curso).filter(
-        Curso.nome.ilike(nome)
-    ).first()
-
-    if existente:
-        raise HTTPException(
-            status_code=400,
-            detail="Já existe um curso com esse nome"
-        )
+    if curso.ativo and conflito_nome(db, nome):
+        recusar_conflito(400)
 
     novo = Curso(**curso.model_dump(), produtor_id=usuario.id)
     db.add(novo)
 
     try:
         db.commit()
-    except IntegrityError:
+    except IntegrityError as exc:
         db.rollback()
-        raise HTTPException(
-            status_code=400,
-            detail="Já existe um curso com esse nome"
-        )
+        if erro_nome_ativo(exc):
+            recusar_conflito(400)
+        raise
 
     db.refresh(novo)
     return novo
@@ -992,6 +983,10 @@ def editar_curso(
 
     curso = bloquear_curso(db, curso_id)
 
+    ativo_final = curso.ativo if dados.ativo is None else dados.ativo
+    if ativo_final and conflito_nome(db, dados.nome, excluir_id=curso.id):
+        recusar_conflito(400)
+
     if dados.ativo is False:
         garantir_exclusao_segura(db, curso)
         curso.publicado = False
@@ -1003,7 +998,13 @@ def editar_curso(
     if dados.ativo is not None:
         curso.ativo = dados.ativo
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        if erro_nome_ativo(exc):
+            recusar_conflito(400)
+        raise
     db.refresh(curso)
 
     return {
@@ -9488,24 +9489,8 @@ def duplicar_curso_inteiro(
             detail="Curso de origem não encontrado."
         )
 
-    # Serializa o mesmo nome no PostgreSQL sem criar índices ou tabelas.
-    if db.bind.dialect.name == "postgresql":
-        db.execute(text("SELECT pg_advisory_xact_lock(hashtextextended(:nome, 0))"),
-                   {"nome": "curso_nome:" + novo_nome.lower()})
-
-    curso_nome_existente = (
-        db.query(models.Curso)
-        .filter(
-            func.lower(models.Curso.nome) == novo_nome.lower()
-        )
-        .first()
-    )
-
-    if curso_nome_existente:
-        raise HTTPException(
-            status_code=400,
-            detail="Já existe um curso com este nome."
-        )
+    if curso_origem.ativo and conflito_nome(db, novo_nome):
+        recusar_conflito(400)
 
     # Não adaptar silenciosamente conteúdos incompatíveis com a estrutura atual.
     for disciplina in db.query(models.CursoDisciplinaPropria).filter_by(curso_id=curso_id):
@@ -9597,6 +9582,11 @@ def duplicar_curso_inteiro(
             "publicado": novo_curso.publicado
         }
 
+    except IntegrityError as exc:
+        db.rollback()
+        if erro_nome_ativo(exc):
+            recusar_conflito(400)
+        raise
     except Exception:
         db.rollback()
         import logging

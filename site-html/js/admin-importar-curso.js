@@ -124,6 +124,14 @@
         status.textContent = 'Validação aprovada. Gravando o curso…';
         resultado = await window.apiPostAuth('/admin/importacoes/cursos', {chave, original, convertido});
       }
+      if (resultado.repetida && resultado.curso_inativo) {
+        status.textContent = `A importação anterior corresponde ao curso ${resultado.curso_id}, que está inativo. Nenhum curso novo foi criado.`;
+        if (window.confirm('Este arquivo já foi importado e o curso anterior está inativo. Deseja iniciar uma nova importação independente?')) {
+          localStorage.setItem(chaveStorage, crypto.randomUUID());
+          status.textContent += ' Uma nova operação foi preparada. Clique em Importar curso para iniciá-la.';
+        }
+        return;
+      }
       status.textContent = `Curso ${resultado.curso_id} ${resultado.repetida ? 'já havia sido importado' : 'importado com sucesso'}. Foi criado sem publicação e com preços provisórios.` + (avisos.size ? '\nAvisos: ' + [...avisos].join(' | ') : '');
       status.style.whiteSpace = 'pre-wrap';
       window.dispatchEvent(new CustomEvent('curso-importado', {detail:resultado}));
