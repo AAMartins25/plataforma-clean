@@ -2984,17 +2984,13 @@ function renderizarCursosPublicos() {
     : cursos.slice(0, limiteInicial);
 
   el.innerHTML = cursosVisiveis.map(c => {
-    // Metadados opcionais da API pública; cursos legados mantêm o nome oficial.
+    // Conserva o espaçamento interno aplicado aos cartões com metadados.
     const texto = valor => typeof valor === "string" ? valor.trim() : "";
-    const cargo = texto(c.cargo);
-    const orgao = texto(c.orgao);
-    const uf = texto(c.uf);
-    const ano = typeof c.ano === "number" && Number.isInteger(c.ano) ? String(c.ano) : texto(c.ano);
-    const local = [orgao, uf].filter(Boolean).join("/");
-    const metadados = [local, ano].filter(Boolean).join(" • ");
+    const temMetadados = texto(c.orgao) || texto(c.uf) ||
+      (typeof c.ano === "number" && Number.isInteger(c.ano) ? String(c.ano) : texto(c.ano));
     return `
       <a
-        class="curso-linha curso-publico-card"
+        class="curso-linha curso-publico-card${temMetadados ? " curso-publico-com-meta" : ""}"
         title="${escapeHtml(c.nome)}"
         href="curso-info.html?curso_id=${c.id}&curso_nome=${encodeURIComponent(c.nome)}"
       >
@@ -3002,8 +2998,7 @@ function renderizarCursosPublicos() {
           <img src="assets/book-check-course.svg" alt="" width="64" height="58">
         </span>
         <span class="home-course-content">
-          ${metadados ? `<span class="home-course-meta">${escapeHtml(metadados)}</span>` : ""}
-          <span class="curso-publico-nome">${escapeHtml(cargo || c.nome)}</span>
+          <span class="curso-publico-nome">${escapeHtml(c.nome)}</span>
         </span>
       </a>
     `;

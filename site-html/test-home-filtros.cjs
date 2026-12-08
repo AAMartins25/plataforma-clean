@@ -84,7 +84,7 @@ const server = http.createServer((req, res) => {
     args: ["--no-sandbox"],
   });
   const assert = require("assert/strict");
-  for (const width of [1366, 390]) {
+  for (const width of [1366, 390, 320]) {
     const page = await browser.newPage({
       viewport: { width, height: 900 },
       reducedMotion: "reduce",
@@ -192,7 +192,7 @@ const server = http.createServer((req, res) => {
       data
         .filter((c) => c.ativo)
         .sort((a, b) => a.nome.localeCompare(b.nome))
-        .map((c) => c.cargo || c.nome),
+        .map((c) => c.nome),
     );
     assert.equal(
       await cards.first().getAttribute("href"),
@@ -240,6 +240,78 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(await u.allTextContents(), ["Todos"]);
     assert.equal(await cards.count(), 0);
     assert.equal(await page.locator("#filtro-orgaos").isHidden(), true);
+    const nomeExtenso =
+      "Curso  de Educação — Professor & Gestão <2026>: conhecimentos específicos para a administração pública municipal";
+    await page.evaluate((nome) => {
+      cursosPublicosCache = [
+        {
+          id: 30,
+          nome,
+          ativo: true,
+          uf: "PR",
+          orgao: "Órgão",
+          ano: 2026,
+          cargo: "Texto diferente",
+        },
+        { id: 31, nome: "Nome curto", ativo: true },
+      ];
+      renderizarFiltrosCursosPublicos();
+      renderizarCursosPublicos();
+    }, nomeExtenso);
+    const extenso = cards.filter({
+      has: page.locator(".curso-publico-nome", {
+        hasText: "conhecimentos específicos",
+      }),
+    });
+    assert.equal(
+      await extenso.locator(".curso-publico-nome").textContent(),
+      nomeExtenso,
+    );
+    assert.equal(await extenso.locator(".home-course-meta").count(), 0);
+    assert.equal(
+      await extenso.locator(".home-course-icon img").getAttribute("src"),
+      "assets/book-check-course.svg",
+    );
+    assert.equal(await extenso.locator(".home-course-content img").count(), 0);
+    const dimensoes = await extenso.evaluate((card) => {
+      const nome = card.querySelector(".curso-publico-nome");
+      const icone = card.querySelector(".home-course-icon");
+      const range = document.createRange();
+      range.selectNodeContents(nome);
+      const texto = nome.getBoundingClientRect();
+      const livro = icone.getBoundingClientRect();
+      const estilo = getComputedStyle(nome);
+      return {
+        linhas: range.getClientRects().length,
+        centro: Math.abs(
+          texto.top + texto.height / 2 - livro.top - livro.height / 2,
+        ),
+        textoCabe: nome.scrollWidth <= nome.clientWidth,
+        espacos: estilo.whiteSpace,
+        transbordou: document.documentElement.scrollWidth > innerWidth,
+      };
+    });
+    assert.equal(dimensoes.espacos, "pre-wrap");
+    assert.equal(dimensoes.textoCabe, true);
+    assert.equal(dimensoes.transbordou, false);
+    assert.ok(dimensoes.centro < 1);
+    if (width <= 390) assert.ok(dimensoes.linhas > 1);
+    const curto = cards.filter({
+      has: page.locator(".curso-publico-nome", { hasText: "Nome curto" }),
+    });
+    assert.equal(
+      await curto.locator(".curso-publico-nome").evaluate((nome) => {
+        const range = document.createRange();
+        range.selectNodeContents(nome);
+        return range.getClientRects().length;
+      }),
+      1,
+    );
+    if (artifacts)
+      await page.screenshot({
+        path: path.join(artifacts, `nomes-${width}.png`),
+        fullPage: true,
+      });
     await page.close();
   }
   await browser.close();

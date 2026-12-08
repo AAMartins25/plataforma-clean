@@ -249,12 +249,12 @@ const server = http.createServer((req, res) => {
       assert.ok((await page.locator('.home-cursos-disponiveis-card').boundingBox()).height<230,'Um curso sem espaço excessivo');
       await ctx.close();
     }
-    // Mesma hierarquia da referência quando a API fornecer metadados explícitos.
+    // O nome cadastrado é exibido mesmo quando existem metadados explícitos.
     for (const width of [320,390,768,1366]) {
       const ctx=await context(width, null, [{id:1,nome:'RESUMÃO PROFESSOR EDUCAÇÃO INFANTIL ALVORADA-RS 2026',orgao:'Alvorada',uf:'RS',ano:2026,cargo:'Professor de Educação Infantil',ativo:true},{id:2,nome:'ZZZ Nome oficial preservado',orgao:'Município confirmado',uf:'SC',ano:2027,cargo:'Professor de Educação Infantil e Atendimento Educacional Especializado em Classes de Ensino Integral',ativo:true}]);
       const page=await ctx.newPage(); await page.goto(origin+'/index.html');await page.locator('.curso-publico-card').first().waitFor();
-      assert.equal(await page.locator('.home-course-meta').first().innerText(),'Alvorada/RS • 2026');
-      assert.equal(await page.locator('.curso-publico-nome').first().innerText(),'Professor de Educação Infantil');
+      assert.equal(await page.locator('.home-course-meta').count(),0);
+      assert.equal(await page.locator('.curso-publico-nome').first().textContent(),'RESUMÃO PROFESSOR EDUCAÇÃO INFANTIL ALVORADA-RS 2026');
       assert.equal(await noOverflow(page),true);
       if(artifacts) await page.screenshot({path:path.join(artifacts,`referencia-${width}.png`),fullPage:true});
       await ctx.close();
@@ -262,9 +262,9 @@ const server = http.createServer((req, res) => {
     // Dados parciais ou ausentes: somente informações explícitas, sem analisar o nome.
     for(const [fields,meta,title] of [
       [{},null,'RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26'],
-      [{orgao:'Alvorada'},'Alvorada','RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26'],
-      [{uf:'RS',ano:2026},'RS • 2026','RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26'],
-      [{cargo:'Professor confirmado'},null,'Professor confirmado'],
+      [{orgao:'Alvorada'},null,'RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26'],
+      [{uf:'RS',ano:2026},null,'RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26'],
+      [{cargo:'Professor confirmado'},null,'RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26'],
       [{orgao:'',uf:null,ano:null,cargo:' '},null,'RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26']
     ]) {
       const ctx=await context(320,null,[{id:39,nome:'RESUMÃO PROF EDUC INFANTIL ALVORADA-RS 26',ativo:true,publicado:true,...fields}]);
@@ -278,10 +278,10 @@ const server = http.createServer((req, res) => {
     const special = {id: 8, nome:'Nome oficial <img src=x onerror=alert(1)>', cargo:'Professor <b>teste</b>', orgao:'Órgão & Município', uf:'RS', ano:2026, ativo:true};
     const ctx = await context(320, null, [special]); const page = await ctx.newPage();
     await page.goto(origin + '/index.html'); await page.locator('.curso-publico-card').first().waitFor();
-    assert.equal(await page.locator('.curso-publico-nome').innerText(), special.cargo);
+    assert.equal(await page.locator('.curso-publico-nome').textContent(), special.nome);
     assert.equal(await page.locator('.curso-publico-card').getAttribute('title'), special.nome);
-    assert.equal(await page.locator('.home-course-meta').innerText(), 'Órgão & Município/RS • 2026');
-    assert.deepEqual(await page.locator('.home-course-content > span').evaluateAll(nodes => nodes.map(n => n.className)), ['home-course-meta', 'curso-publico-nome']);
+    assert.equal(await page.locator('.home-course-meta').count(), 0);
+    assert.deepEqual(await page.locator('.home-course-content > span').evaluateAll(nodes => nodes.map(n => n.className)), ['curso-publico-nome']);
     assert.equal(await page.locator('.home-course-content img,.home-course-content b').count(), 0);
     assert.equal(await noOverflow(page), true);
     await page.locator('.curso-publico-card').click();
