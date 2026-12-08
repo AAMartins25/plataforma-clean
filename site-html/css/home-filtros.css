@@ -1,0 +1,20 @@
+/* Filtros da listagem pública, restritos ao quadro Resumos. */
+.home-filtros { margin-top: 0.75rem; }
+.home-filtros-opcoes { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.home-filtros-opcoes[hidden] { display: none; }
+.home-filtros-opcoes + .home-filtros-opcoes { margin-top: 0.5rem; }
+.home-filtros-opcoes button {
+  max-width: 100%;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #d5c88e;
+  border-radius: 0.375rem;
+  background: #fff;
+  color: #333;
+  font: inherit;
+  font-size: 0.875rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.home-filtros-opcoes button[aria-pressed="true"] { background: #ffdc49; border-color: #c9a900; }
+.home-filtros-opcoes button:focus-visible { outline: 2px solid #333; outline-offset: 2px; }

@@ -2856,6 +2856,67 @@ async function logout() {
 let cursosPublicosCache = [];
 let areaSelecionada = "TODOS";
 let mostrarTodosCursos = false;
+let ufPublicaSelecionada = "";
+let orgaoPublicoSelecionado = "";
+
+// Aceita somente abrangências cadastrais reconhecidas; não cria opções vazias.
+const ufsPublicasValidas = new Set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO NACIONAL".split(" "));
+function ufPublica(curso) {
+  const uf = typeof curso.uf === "string" ? curso.uf.trim().toUpperCase() : "";
+  return ufsPublicasValidas.has(uf) ? uf : "";
+}
+function nomeOrgaoPublico(curso) {
+  return typeof curso.orgao === "string" ? curso.orgao.trim().replace(/\s+/g, " ") : "";
+}
+function chaveOrgaoPublico(curso) {
+  return nomeOrgaoPublico(curso).toLocaleUpperCase("pt-BR");
+}
+function renderizarFiltrosCursosPublicos() {
+  const ufsEl = document.getElementById("filtro-ufs");
+  const orgaosEl = document.getElementById("filtro-orgaos");
+  if (!ufsEl || !orgaosEl) return;
+  const cursos = cursosPublicosCache.filter(c => c.ativo);
+  const ufs = [...new Set(cursos.map(ufPublica).filter(Boolean))].sort();
+  if (ufPublicaSelecionada && !ufs.includes(ufPublicaSelecionada)) {
+    ufPublicaSelecionada = "";
+    orgaoPublicoSelecionado = "";
+  }
+  const orgaos = new Map();
+  cursos.filter(c => ufPublica(c) === ufPublicaSelecionada).forEach(c => {
+    const chave = chaveOrgaoPublico(c);
+    if (chave && !orgaos.has(chave)) orgaos.set(chave, nomeOrgaoPublico(c));
+  });
+  if (orgaoPublicoSelecionado && !orgaos.has(orgaoPublicoSelecionado)) orgaoPublicoSelecionado = "";
+  function botao(texto, selecionado, acao) {
+    const el = document.createElement("button");
+    el.type = "button";
+    el.textContent = texto;
+    el.setAttribute("aria-pressed", String(selecionado));
+    el.addEventListener("click", () => {
+      const grupo = el.parentElement.id;
+      acao();
+      renderizarFiltrosCursosPublicos();
+      renderizarCursosPublicos();
+      [...document.getElementById(grupo).querySelectorAll("button")].find(b => b.textContent === texto)?.focus();
+    });
+    return el;
+  }
+  ufsEl.replaceChildren();
+  const opcoes = ["", ...ufs.filter(uf => uf !== "NACIONAL"), ...ufs.filter(uf => uf === "NACIONAL")];
+  opcoes.forEach(uf => ufsEl.append(botao(uf || "Todos", uf === ufPublicaSelecionada, () => {
+    if (uf !== ufPublicaSelecionada) orgaoPublicoSelecionado = "";
+    ufPublicaSelecionada = uf;
+    if (!uf) orgaoPublicoSelecionado = "";
+  })));
+  orgaosEl.replaceChildren();
+  orgaosEl.hidden = !ufPublicaSelecionada;
+  [...orgaos.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).forEach(([chave, nome]) => {
+    orgaosEl.append(botao(nome, chave === orgaoPublicoSelecionado, () => {
+      orgaoPublicoSelecionado = orgaoPublicoSelecionado === chave ? "" : chave;
+    }));
+  });
+}
+
 
 function identificarAreaCurso(nome) {
   const n = String(nome || "").toUpperCase();
@@ -2902,6 +2963,9 @@ function renderizarCursosPublicos() {
   let cursos = [...cursosPublicosCache]
     .filter(c => c.ativo)
     .sort((a, b) => a.nome.localeCompare(b.nome));
+
+  if (ufPublicaSelecionada) cursos = cursos.filter(c => ufPublica(c) === ufPublicaSelecionada);
+  if (orgaoPublicoSelecionado) cursos = cursos.filter(c => chaveOrgaoPublico(c) === orgaoPublicoSelecionado);
 
   if (areaSelecionada !== "TODOS") {
     cursos = cursos.filter(c => identificarAreaCurso(c.nome) === areaSelecionada);
@@ -2967,6 +3031,7 @@ function renderizarCursosPublicos() {
 async function pageHomeCursosPublico() {
   try {
     cursosPublicosCache = await apiGet("/cursos-publicos");
+    renderizarFiltrosCursosPublicos();
     renderizarCursosPublicos();
   } catch (err) {
     showError("lista-cursos-publicos", err);
