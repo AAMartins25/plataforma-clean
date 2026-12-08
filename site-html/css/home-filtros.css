@@ -23,7 +23,7 @@
   gap: 0.375rem;
   padding: 0.15rem 0.5rem;
   border-color: #cbd9ec;
-  border-radius: 0.25rem;
+  border-radius: 999px;
 }
 .home-filtros #filtro-orgaos button::before {
   content: "";
