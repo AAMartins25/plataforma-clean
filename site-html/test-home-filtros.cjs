@@ -332,7 +332,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await extenso.locator(".home-course-meta").count(), 0);
     assert.equal(
       await extenso.locator(".home-course-icon img").getAttribute("src"),
-      "assets/book-check-course.svg",
+      "assets/book-check-course.svg?v=2",
     );
     assert.equal(await extenso.locator(".home-course-content img").count(), 0);
     const dimensoes = await extenso.evaluate((card) => {
