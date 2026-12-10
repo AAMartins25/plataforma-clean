@@ -2894,10 +2894,11 @@ function renderizarFiltrosCursosPublicos() {
     el.setAttribute("aria-pressed", String(selecionado));
     el.addEventListener("click", () => {
       const grupo = el.parentElement.id;
+      const indice = [...el.parentElement.children].indexOf(el);
       acao();
       renderizarFiltrosCursosPublicos();
       renderizarCursosPublicos();
-      [...document.getElementById(grupo).querySelectorAll("button")].find(b => b.textContent === texto)?.focus();
+      document.getElementById(grupo).children[indice]?.focus();
     });
     return el;
   }
@@ -2910,6 +2911,11 @@ function renderizarFiltrosCursosPublicos() {
   })));
   orgaosEl.replaceChildren();
   orgaosEl.hidden = !ufPublicaSelecionada;
+  if (ufPublicaSelecionada) {
+    orgaosEl.append(botao("Todos", !orgaoPublicoSelecionado, () => {
+      orgaoPublicoSelecionado = "";
+    }));
+  }
   [...orgaos.entries()].sort((a, b) => a[1].localeCompare(b[1], "pt-BR")).forEach(([chave, nome]) => {
     orgaosEl.append(botao(nome, chave === orgaoPublicoSelecionado, () => {
       orgaoPublicoSelecionado = orgaoPublicoSelecionado === chave ? "" : chave;

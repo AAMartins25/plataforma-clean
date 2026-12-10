@@ -139,7 +139,28 @@ const server = http.createServer((req, res) => {
       });
     await u.getByText("PR", { exact: true }).click();
     assert.equal(await cards.count(), 4);
-    assert.equal(await o.count(), 2);
+    assert.deepEqual(await o.allTextContents(), ["Todos", "PREFEITURA DE PINHAIS", "PREFEITURA DE SÃO JORGE DO IVAÍ"]);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
+    assert.equal(await page.locator('#filtro-orgaos button[aria-pressed="true"]').count(), 1);
+    const estilos = await page.evaluate(() => {
+      const uf = document.querySelector('#filtro-ufs button[aria-pressed="true"]');
+      const orgao = document.querySelector('#filtro-orgaos button');
+      const estilo = getComputedStyle(orgao);
+      return {
+        alturaUf: uf.getBoundingClientRect().height,
+        alturaOrgao: orgao.getBoundingClientRect().height,
+        icone: getComputedStyle(orgao, '::before').content,
+        raio: estilo.borderRadius,
+        fundo: estilo.backgroundColor,
+        largura: document.documentElement.scrollWidth <= innerWidth,
+      };
+    });
+    assert.ok(Math.abs(estilos.alturaUf - (width === 1366 ? 29.328125 : 32.359375)) < 0.1);
+    assert.ok(Math.abs(estilos.alturaOrgao - (width === 1366 ? 23.328125 : 25.671875)) < 0.1);
+    assert.equal(estilos.icone, "none");
+    assert.equal(estilos.raio, "999px");
+    assert.equal(estilos.fundo, "rgb(150, 190, 250)");
+    assert.equal(estilos.largura, true);
     assert.equal(
       await u.getByText("PR", { exact: true }).getAttribute("aria-pressed"),
       "true",
@@ -151,6 +172,8 @@ const server = http.createServer((req, res) => {
       });
     await o.getByText("PREFEITURA DE PINHAIS", { exact: true }).click();
     assert.equal(await cards.count(), 3);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "false");
+    assert.equal(await page.locator('#filtro-orgaos button[aria-pressed="true"]').count(), 1);
     if (artifacts)
       await page.screenshot({
         path: path.join(artifacts, `depois-pinhais-${width}.png`),
@@ -166,14 +189,28 @@ const server = http.createServer((req, res) => {
         .getAttribute("aria-pressed"),
       "true",
     );
+    await o.first().focus();
+    await page.keyboard.press("Space");
+    assert.equal(await page.locator("#buscaCurso").inputValue(), "inexistente");
+    assert.equal(await cards.count(), 0);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
     await page.locator("#buscaCurso").fill("");
+    assert.equal(await cards.count(), 4);
+    await o.getByText("PREFEITURA DE PINHAIS", { exact: true }).click();
     await o.getByText("PREFEITURA DE SÃO JORGE DO IVAÍ").click();
     assert.equal(await cards.count(), 1);
     await o.getByText("PREFEITURA DE SÃO JORGE DO IVAÍ").click();
     assert.equal(await cards.count(), 4);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
+    await o.getByText("PREFEITURA DE PINHAIS", { exact: true }).click();
+    await u.getByText("AM", { exact: true }).click();
+    assert.deepEqual(await o.allTextContents(), ["Todos", "GOVERNO DO AMAZONAS"]);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
+    assert.equal(await cards.count(), 1);
     await u.getByText("NACIONAL").click();
     assert.equal(await cards.count(), 1);
-    assert.deepEqual(await o.allTextContents(), ["RECEITA FEDERAL"]);
+    assert.deepEqual(await o.allTextContents(), ["Todos", "RECEITA FEDERAL"]);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
     if (artifacts)
       await page.screenshot({
         path: path.join(artifacts, `depois-nacional-${width}.png`),
@@ -220,8 +257,11 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(await u.allTextContents(), ["Todos", "SC"]);
     assert.equal(await page.locator("#filtro-orgaos").isHidden(), true);
     await u.getByText("SC").click();
-    assert.equal(await o.count(), 1);
-    await o.first().click();
+    assert.equal(await o.count(), 2);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
+    await o.nth(1).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await o.nth(1).getAttribute("aria-pressed"), "true");
     await page.evaluate(() => {
       cursosPublicosCache = [
         { id: 21, nome: "Outro", ativo: true, uf: "SC", orgao: "OUTRO" },
@@ -231,7 +271,9 @@ const server = http.createServer((req, res) => {
     });
     assert.equal(await u.getByText("SC").getAttribute("aria-pressed"), "true");
     assert.equal(await cards.count(), 1);
-    assert.equal(await o.first().getAttribute("aria-pressed"), "false");
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
+    assert.equal(await o.nth(1).getAttribute("aria-pressed"), "false");
+    assert.equal(await page.locator('#filtro-orgaos button[aria-pressed="true"]').count(), 1);
     await page.evaluate(() => {
       cursosPublicosCache = [];
       renderizarFiltrosCursosPublicos();
@@ -240,6 +282,26 @@ const server = http.createServer((req, res) => {
     assert.deepEqual(await u.allTextContents(), ["Todos"]);
     assert.equal(await cards.count(), 0);
     assert.equal(await page.locator("#filtro-orgaos").isHidden(), true);
+    // Um órgão cadastrado como "Todos" continua distinto da opção funcional.
+    await page.evaluate(() => {
+      cursosPublicosCache = [
+        { id: 22, nome: "Curso A", ativo: true, uf: "AM", orgao: "Todos" },
+        { id: 23, nome: "Curso B", ativo: true, uf: "AM", orgao: null },
+      ];
+      renderizarFiltrosCursosPublicos();
+      renderizarCursosPublicos();
+    });
+    await u.getByText("AM", { exact: true }).click();
+    assert.deepEqual(await o.allTextContents(), ["Todos", "Todos"]);
+    assert.equal(await cards.count(), 2);
+    await o.nth(1).focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await cards.count(), 1);
+    assert.equal(await o.nth(1).getAttribute("aria-pressed"), "true");
+    assert.equal(await o.nth(1).evaluate(el => el === document.activeElement), true);
+    await o.first().click();
+    assert.equal(await cards.count(), 2);
+    assert.equal(await o.first().getAttribute("aria-pressed"), "true");
     const nomeExtenso =
       "Curso  de Educação — Professor & Gestão <2026>: conhecimentos específicos para a administração pública municipal";
     await page.evaluate((nome) => {
