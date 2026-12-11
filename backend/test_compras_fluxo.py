@@ -323,3 +323,38 @@ def test_alterar_cupom_preserva_preferencia_e_pagamento_anterior(ambiente_compra
     with factory() as db:
         pagamento = db.get(m.Pagamento, anterior['pagamento_id'])
         assert (pagamento.valor_cents, pagamento.mp_preference_id, pagamento.codigo_cupom) == (4391, 'pref_teste', 'AW265')
+
+
+def test_restabelecer_12_preserva_preferencia_pendente_anterior(ambiente_compra):
+    _, cliente, factory, post, _ = ambiente_compra
+    with factory() as db:
+        db.query(m.CupomDesconto).one().percentual_desconto = 10
+        db.commit()
+    anterior = cliente.post('/checkout/mercadopago', json={
+        'tempo_acesso_id': 1, 'codigo_cupom': 'AW265'}).json()
+    assert anterior['valor_cents'] == 4491
+    with factory() as db:
+        db.query(m.CupomDesconto).one().percentual_desconto = 12
+        db.commit()
+    resposta_mp = Mock(status_code=201)
+    resposta_mp.json.return_value = {'id': 'pref_nova_12', 'init_point': 'https://example.com/nova', 'collector_id': 123456}
+    post.return_value = resposta_mp
+    nova = cliente.post('/checkout/mercadopago', json={
+        'tempo_acesso_id': 1, 'codigo_cupom': 'AW265'})
+    assert nova.status_code == 200, nova.text
+    assert nova.json()['valor_original_cents'] == 4990
+    assert nova.json()['valor_desconto_cents'] == 599
+    assert nova.json()['valor_cents'] == 4391
+    assert post.call_args.kwargs['json']['items'][0]['unit_price'] == 43.91
+    with factory() as db:
+        pagamento = db.get(m.Pagamento, anterior['pagamento_id'])
+        assert (pagamento.valor_cents, pagamento.mp_preference_id, pagamento.codigo_cupom) == (4491, 'pref_teste', 'AW265')
+
+
+def test_checkout_sem_cupom_mantem_preco_original(ambiente_compra):
+    _, cliente, _, post, _ = ambiente_compra
+    resposta = cliente.post('/checkout/mercadopago', json={'tempo_acesso_id': 1})
+    assert resposta.status_code == 200, resposta.text
+    assert resposta.json()['valor_cents'] == 4990
+    assert resposta.json()['valor_desconto_cents'] == 0
+    assert post.call_args.kwargs['json']['items'][0]['unit_price'] == 49.90

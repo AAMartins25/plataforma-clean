@@ -47,7 +47,7 @@ def registrar_rotas(app, get_db, get_usuario):
                         continue
                     try:
                         with db.begin_nested():
-                            cupom=m.CupomDesconto(codigo=codigo,vendedor_id=None,ativo=True,percentual_desconto=10)
+                            cupom=m.CupomDesconto(codigo=codigo,vendedor_id=None,ativo=True,percentual_desconto=12)
                             db.add(cupom);db.flush()
                         novos.append(dados_cupom(cupom))
                         break
