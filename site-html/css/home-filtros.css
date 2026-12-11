@@ -1,5 +1,5 @@
 /* Filtros da listagem pública, restritos ao quadro Resumos. */
-.home-filtros { margin-top: 0.75rem; }
+.home-filtros { margin-top: 1.2rem; }
 .home-filtros-opcoes { display: flex; flex-wrap: wrap; gap: 0.375rem; }
 .home-filtros-opcoes[hidden] { display: none; }
 .home-filtros-opcoes + .home-filtros-opcoes { margin-top: 0.75rem; }
