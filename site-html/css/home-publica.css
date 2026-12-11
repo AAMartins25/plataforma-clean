@@ -191,7 +191,7 @@ body.home-page {
 .home-page .curso-publico-nome { white-space: pre-wrap; font-size: 1.25rem; font-weight: 750; line-height: 1.4; letter-spacing: -0.02em; color: #17365d; }
 .home-page .home-course-meta { font-size: 1rem; font-weight: 650; line-height: 1.5; color: var(--home-navy); }
 .home-page #mais-cursos-box:empty { display: none; }
-.home-page #mais-cursos-box .btn { margin: 0; min-height: 2.75rem; background: #eef5ff; color: var(--home-blue); font-family: inherit; font-weight: 650; cursor: pointer; }
+.home-page #mais-cursos-box .btn { margin: 0; padding-inline: 10px; border-radius: 999px; min-height: 2.75rem; background: #eef5ff; color: var(--home-blue); font-family: inherit; font-weight: 650; cursor: pointer; }
 .home-page .home-localizar { display: flex; align-items: center; gap: 0.75rem; margin: 0; }
 .home-page .home-localizar label { flex-shrink: 0; }
 .home-page #buscaCurso { width: 100%; min-width: 0; min-height: 2.875rem; padding: 0.6875rem 0.9375rem; border: 0.0625rem solid #d5dfed; border-radius: 0.5625rem !important; font-size: 1rem; font-style: normal; color: var(--home-navy); background: #fff; }
