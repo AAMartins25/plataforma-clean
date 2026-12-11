@@ -2862,6 +2862,7 @@ let orgaoPublicoSelecionado = "";
 // Cada caminho corresponde a uma seleção inicial, não a um filtro permanente.
 const campanhasPublicas = {
   "/concursopinhais2026": { uf: "PR", orgao: "PREFEITURA DE PINHAIS", ano: 2026 },
+  "/concursosaojorgedoivai2026": { uf: "PR", orgao: "PREFEITURA DE SÃO JORGE DO IVAÍ", ano: 2026 },
 };
 let campanhaPublicaAtiva = campanhasPublicas[window.location.pathname.replace(/\/$/, "")] || null;
 if (campanhaPublicaAtiva) {

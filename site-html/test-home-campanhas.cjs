@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = __dirname;
 const campanha = '/concursopinhais2026';
+const campanhaSaoJorge = '/concursosaojorgedoivai2026';
 const courses = [
   ...['Alfa', 'Beta', 'Gama', 'Delta', 'Épsilon'].map((nome, i) => ({id: i + 1, nome, ativo: true, publicado: true, uf: ' pr ', orgao: ' Prefeitura   de Pinhais ', ano: 2026})),
   {id: 6, nome: 'Pinhais antigo', ativo: true, publicado: true, uf: 'PR', orgao: 'PREFEITURA DE PINHAIS', ano: 2025},
@@ -17,7 +18,7 @@ const courses = [
 ];
 const server = http.createServer((req, res) => {
   let pathname = new URL(req.url, 'http://localhost').pathname;
-  if (pathname === campanha || pathname === campanha + '/' || pathname === '/') pathname = '/index.html';
+  if ([campanha, campanha + '/', campanhaSaoJorge, campanhaSaoJorge + '/', '/'].includes(pathname)) pathname = '/index.html';
   const file = path.resolve(root, '.' + pathname);
   if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) return res.writeHead(404).end();
   res.setHeader('Content-Type', ({'.html':'text/html; charset=utf-8','.css':'text/css','.js':'application/javascript','.svg':'image/svg+xml'})[path.extname(file)] || 'application/octet-stream');
@@ -92,6 +93,58 @@ const server = http.createServer((req, res) => {
       assert.equal(await cards.count(), 0);
       assert.equal(await page.locator('#lista-cursos-publicos').innerText(), 'Nenhum curso encontrado.');
       assert.equal(await orgao('PREFEITURA DE PINHAIS').getAttribute('aria-pressed'), 'true');
+      const saoJorge = [
+        ...['MOTORISTA SÃO JORGE DO IVAÍ - PR 2026', 'PROFESSOR SÃO JORGE DO IVAÍ - PR 2026', 'Auxiliar', 'Educador', 'Zelador'].map((nome, i) => ({id: 20 + i, nome, ativo: true, publicado: true, uf: ' pr ', orgao: ' prefeitura  de são jorge do ivaí ', ano: 2026})),
+        {id: 25, nome: 'São Jorge antigo', ativo: true, publicado: true, uf: 'PR', orgao: 'PREFEITURA DE SÃO JORGE DO IVAÍ', ano: 2025},
+        {id: 26, nome: 'São Jorge inativo', ativo: false, publicado: true, uf: 'PR', orgao: 'PREFEITURA DE SÃO JORGE DO IVAÍ', ano: 2026},
+        {id: 27, nome: 'São Jorge não publicado', ativo: true, publicado: false, uf: 'PR', orgao: 'PREFEITURA DE SÃO JORGE DO IVAÍ', ano: 2026},
+        {id: 28, nome: 'São Jorge outro estado', ativo: true, publicado: true, uf: 'SP', orgao: 'PREFEITURA DE SÃO JORGE DO IVAÍ', ano: 2026},
+      ];
+      data = [...courses, ...saoJorge];
+      const esperadosSaoJorge = saoJorge.slice(0,5).map(c => c.nome).sort((a,b) => a.localeCompare(b));
+      for (const suffix of ['', '/']) {
+        await page.goto(origin + campanhaSaoJorge + suffix);
+        assert.equal(await cards.count(), 0);
+        await cards.first().waitFor();
+        assert.equal(page.url(), origin + campanhaSaoJorge + suffix);
+        assert.equal(await uf('PR').getAttribute('aria-pressed'), 'true');
+        assert.equal(await orgao('prefeitura de são jorge do ivaí').getAttribute('aria-pressed'), 'true');
+        assert.equal(await orgao('Todos').getAttribute('aria-pressed'), 'false');
+        assert.deepEqual(await names(), esperadosSaoJorge.slice(0,4));
+        assert.equal(await page.locator('.home-course-icon img').first().evaluate(e => e.complete && e.naturalWidth > 0), true);
+        await cards.first().click(); assert.equal(new URL(page.url()).pathname, '/curso-info.html');
+        await page.goto(origin + campanhaSaoJorge + suffix); await cards.first().waitFor();
+        await page.getByRole('button',{name:'Mostrar mais',exact:true}).click();
+        assert.deepEqual(await names(), esperadosSaoJorge);
+        await page.getByRole('button',{name:'Mostrar menos',exact:true}).click(); assert.equal(await cards.count(), 4);
+        await page.locator('#buscaCurso').fill('MOTORISTA'); assert.deepEqual(await names(), [saoJorge[0].nome]);
+        await page.reload(); await cards.first().waitFor(); assert.deepEqual(await names(), esperadosSaoJorge.slice(0,4));
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+        if (process.env.CAMPANHA_ARTIFACTS) await page.screenshot({path:path.join(process.env.CAMPANHA_ARTIFACTS,`sao-jorge-${width}${suffix ? '-barra' : ''}.png`),fullPage:true});
+      }
+      for (const [grupo, escolha, esperado] of [
+        ['orgao','Todos','São Jorge antigo'], ['orgao','Prefeitura de Pinhais','Pinhais antigo'],
+        ['uf','SP','São Jorge outro estado'], ['uf','NACIONAL','Nacional'], ['uf','Todos','São Jorge antigo'],
+      ]) {
+        await page.goto(origin + campanhaSaoJorge); await cards.first().waitFor();
+        await (grupo === 'uf' ? uf(escolha) : orgao(escolha)).click();
+        assert.equal(new URL(page.url()).pathname, '/');
+        if (await page.getByRole('button',{name:'Mostrar mais',exact:true}).count()) await page.getByRole('button',{name:'Mostrar mais',exact:true}).click();
+        assert.ok((await names()).includes(esperado), `${escolha}: ${await names()}`);
+      }
+      data = [...courses, ...saoJorge.slice(0,2)];
+      await page.goto(origin + campanhaSaoJorge); await cards.first().waitFor();
+      assert.deepEqual(await names(), saoJorge.slice(0,2).map(c => c.nome).sort((a,b) => a.localeCompare(b)));
+      assert.equal(await page.getByRole('button',{name:'Mostrar mais',exact:true}).count(), 0);
+      data = courses;
+      await page.goto(origin + campanhaSaoJorge); await page.locator('#filtro-ufs button').first().waitFor();
+      assert.equal(await cards.count(), 0);
+      assert.equal(await page.locator('#lista-cursos-publicos').innerText(), 'Nenhum curso encontrado.');
+      assert.equal(await orgao('PREFEITURA DE SÃO JORGE DO IVAÍ').getAttribute('aria-pressed'), 'true');
+      data = [];
+      await page.goto(origin + campanhaSaoJorge); await page.locator('#filtro-ufs button').first().waitFor();
+      assert.equal(await orgao('PREFEITURA DE SÃO JORGE DO IVAÍ').getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.locator('#lista-cursos-publicos').innerText(), 'Nenhum curso encontrado.');
       data = [];
       await page.goto(origin + campanha); await page.locator('#filtro-ufs button').first().waitFor();
       assert.equal(await uf('PR').getAttribute('aria-pressed'), 'true');
