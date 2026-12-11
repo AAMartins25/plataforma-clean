@@ -235,12 +235,21 @@ const server = http.createServer((req, res) => {
         const r = el.getBoundingClientRect();
         const ultimo = document.querySelector(".curso-publico-card:last-child").getBoundingClientRect();
         const pseudo = getComputedStyle(el, "::after");
-        const extensao = -parseFloat(pseudo.top) - parseFloat(getComputedStyle(el).borderTopWidth);
-        return { x: r.left + r.width / 2, y: r.top - extensao + 1, altura: r.height + extensao, distancia: r.top - ultimo.bottom };
+        const estilo = getComputedStyle(el);
+        const acima = -parseFloat(pseudo.top) - parseFloat(estilo.borderTopWidth);
+        const abaixo = -parseFloat(pseudo.bottom) - parseFloat(estilo.borderBottomWidth);
+        const busca = document.querySelector("#buscaCurso").getBoundingClientRect();
+        const x = r.left + r.width / 2;
+        const yAcima = r.top - acima + 1, yAbaixo = r.bottom + abaixo - 1;
+        return { x, yAcima, yAbaixo, altura: r.height + acima + abaixo,
+          distanciaCartao: r.top - acima - ultimo.bottom, distanciaBusca: busca.top - r.bottom - abaixo,
+          alvoAcima: document.elementFromPoint(x, yAcima)?.closest("button") === el,
+          alvoAbaixo: document.elementFromPoint(x, yAbaixo)?.closest("button") === el };
       });
       assert.ok(area.altura >= 44);
-      assert.ok(area.distancia >= area.altura - 35.2);
-      await page.mouse.click(area.x, area.y);
+      assert.ok(area.distanciaCartao >= 0 && area.distanciaBusca >= 0);
+      assert.ok(area.alvoAcima && area.alvoAbaixo);
+      await page.mouse.click(area.x, nome === "Mostrar mais" ? area.yAcima : area.yAbaixo);
     };
     await verificarAlinhamento("Mostrar mais");
     await clicarBotao("Mostrar mais");
