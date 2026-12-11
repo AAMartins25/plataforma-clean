@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path');
 const root = __dirname;
 const campanha = '/concursopinhais2026';
-const campanhaSaoJorge = '/concursosaojorgedoivai2026';
+const campanhaSaoJorge = '/concursosjdoivai';
 const courses = [
   ...['Alfa', 'Beta', 'Gama', 'Delta', 'Épsilon'].map((nome, i) => ({id: i + 1, nome, ativo: true, publicado: true, uf: ' pr ', orgao: ' Prefeitura   de Pinhais ', ano: 2026})),
   {id: 6, nome: 'Pinhais antigo', ativo: true, publicado: true, uf: 'PR', orgao: 'PREFEITURA DE PINHAIS', ano: 2025},
@@ -158,5 +158,7 @@ const server = http.createServer((req, res) => {
     }
     const response = await fetch(origin + '/curso-info.html'); assert.equal(response.status,200);
     assert.equal((await fetch(origin + '/rota-inexistente')).status,404);
+    assert.equal((await fetch(origin + '/concursosaojorgedoivai2026')).status,404);
+    assert.equal((await fetch(origin + '/concursosaojorgedoivai2026/')).status,404);
   } finally { await browser.close(); server.close(); }
 })().catch(e => {console.error(e); process.exitCode=1;});
