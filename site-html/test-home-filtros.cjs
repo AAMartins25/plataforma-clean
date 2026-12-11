@@ -227,12 +227,27 @@ const server = http.createServer((req, res) => {
       const cartao = await cards.first().boundingBox();
       assert.ok(Math.abs(botao.x + botao.width - cartao.x - cartao.width) < 1);
     };
+    const clicarBotao = async (nome) => {
+      const botao = page.getByRole("button", { name: nome, exact: true });
+      if (width >= 1024) return botao.click();
+      await botao.scrollIntoViewIfNeeded();
+      const area = await botao.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const ultimo = document.querySelector(".curso-publico-card:last-child").getBoundingClientRect();
+        const pseudo = getComputedStyle(el, "::after");
+        const extensao = -parseFloat(pseudo.top) - parseFloat(getComputedStyle(el).borderTopWidth);
+        return { x: r.left + r.width / 2, y: r.top - extensao + 1, altura: r.height + extensao, distancia: r.top - ultimo.bottom };
+      });
+      assert.ok(area.altura >= 44);
+      assert.ok(area.distancia >= area.altura - 35.2);
+      await page.mouse.click(area.x, area.y);
+    };
     await verificarAlinhamento("Mostrar mais");
-    await page.getByRole("button", { name: "Mostrar mais", exact: true }).click();
+    await clicarBotao("Mostrar mais");
     assert.equal(await cards.count(), 7);
     await verificarAlinhamento("Mostrar menos");
     if (artifacts) await page.screenshot({ path: path.join(artifacts, `expandido-${width}.png`), fullPage: true });
-    await page.getByRole("button", { name: "Mostrar menos", exact: true }).click();
+    await clicarBotao("Mostrar menos");
     assert.equal(await cards.count(), 4);
     await page.getByRole("button", { name: "Mostrar mais", exact: true }).click();
     assert.deepEqual(

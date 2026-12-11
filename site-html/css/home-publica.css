@@ -191,7 +191,7 @@ body.home-page {
 .home-page .curso-publico-nome { white-space: pre-wrap; font-size: 1.25rem; font-weight: 750; line-height: 1.4; letter-spacing: -0.02em; color: #17365d; }
 .home-page .home-course-meta { font-size: 1rem; font-weight: 650; line-height: 1.5; color: var(--home-navy); }
 .home-page #mais-cursos-box:empty { display: none; }
-.home-page #mais-cursos-box .btn { margin: 0; padding-inline: 10px; border-radius: 999px; min-height: 2.75rem; background: #eef5ff; color: var(--home-blue); font-family: inherit; font-weight: 650; cursor: pointer; }
+.home-page #mais-cursos-box .btn { margin: 0; padding: 0 7px; border-radius: 999px; box-sizing: border-box; height: 2.2rem; min-height: 2.2rem; background: #eef5ff; color: var(--home-blue); font-family: inherit; font-weight: 650; cursor: pointer; }
 .home-page .home-localizar { display: flex; align-items: center; gap: 0.75rem; margin: 0; }
 .home-page .home-localizar label { flex-shrink: 0; }
 .home-page #buscaCurso { width: 100%; min-width: 0; min-height: 2.875rem; padding: 0.6875rem 0.9375rem; border: 0.0625rem solid #d5dfed; border-radius: 0.5625rem !important; font-size: 1rem; font-style: normal; color: var(--home-navy); background: #fff; }
@@ -265,6 +265,8 @@ body.home-page {
 /* A compactação visual não reduz os alvos de toque em celulares e tablets. */
 @media screen and (max-width: 1023px) {
   .home-page :is(.curso-publico-card, #mais-cursos-box .btn, .home-atendimento-btn) { min-height: 44px; }
+  .home-page #mais-cursos-box .btn { position: relative; height: 35.2px; min-height: 35.2px; }
+  .home-page #mais-cursos-box .btn::after { content: ""; position: absolute; inset: -10px 0 0; }
   .home-page .home-header.ro-header .ro-header-navigation .home-icon-btn { min-width: 44px !important; height: 44px !important; }
   .home-page #buscaCurso { font-size: max(1rem, 16px); }
 }
