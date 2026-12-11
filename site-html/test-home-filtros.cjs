@@ -222,8 +222,19 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator("#buscaCurso").inputValue(), "Pedagogo");
     assert.equal(await page.locator("#filtro-orgaos").isHidden(), true);
     await page.locator("#buscaCurso").fill("");
-    await page.getByRole("button", { name: "Mais cursos" }).click();
+    const verificarAlinhamento = async (nome) => {
+      const botao = await page.getByRole("button", { name: nome, exact: true }).boundingBox();
+      const cartao = await cards.first().boundingBox();
+      assert.ok(Math.abs(botao.x + botao.width - cartao.x - cartao.width) < 1);
+    };
+    await verificarAlinhamento("Mostrar mais");
+    await page.getByRole("button", { name: "Mostrar mais", exact: true }).click();
     assert.equal(await cards.count(), 7);
+    await verificarAlinhamento("Mostrar menos");
+    if (artifacts) await page.screenshot({ path: path.join(artifacts, `expandido-${width}.png`), fullPage: true });
+    await page.getByRole("button", { name: "Mostrar menos", exact: true }).click();
+    assert.equal(await cards.count(), 4);
+    await page.getByRole("button", { name: "Mostrar mais", exact: true }).click();
     assert.deepEqual(
       await cards.locator(".curso-publico-nome").allTextContents(),
       data

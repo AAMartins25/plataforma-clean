@@ -3014,13 +3014,13 @@ function renderizarCursosPublicos() {
     if (cursos.length > limiteInicial && !mostrarTodosCursos) {
       maisBox.innerHTML = `
         <button class="btn" aria-controls="lista-cursos-publicos" aria-expanded="false" onclick="mostrarTodosCursos = true; renderizarCursosPublicos();">
-          Mais cursos
+          Mostrar mais
         </button>
       `;
     } else if (cursos.length > limiteInicial && mostrarTodosCursos) {
       maisBox.innerHTML = `
         <button class="btn" aria-controls="lista-cursos-publicos" aria-expanded="true" onclick="mostrarTodosCursos = false; renderizarCursosPublicos();">
-          Menos cursos
+          Mostrar menos
         </button>
       `;
     } else {

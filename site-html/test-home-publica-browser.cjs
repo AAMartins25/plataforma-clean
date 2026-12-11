@@ -196,9 +196,9 @@ const server = http.createServer((req, res) => {
           await page.screenshot({path: path.join(artifacts, `home-${width}-${signedIn?'logado':'publico'}.png`), fullPage: true});
           await page.screenshot({path: path.join(artifacts, `top-${width}-${signedIn?'logado':'publico'}.png`), clip:{x:0,y:0,width,height:Math.min(900,await page.evaluate(()=>document.documentElement.scrollHeight))}});
         }
-        await page.getByRole('button', {name: 'Mais cursos', exact: true}).click();
+        await page.getByRole('button', {name: 'Mostrar mais', exact: true}).click();
         assert.equal(await page.locator('.curso-publico-card').count(), 6);
-        await page.getByRole('button', {name: 'Menos cursos', exact: true}).click();
+        await page.getByRole('button', {name: 'Mostrar menos', exact: true}).click();
         assert.equal(await page.locator('.curso-publico-card').count(), 4);
         await page.locator('#buscaCurso').fill('PROFESSOR');
         assert.equal(await page.locator('.curso-publico-card').count(), 2);
