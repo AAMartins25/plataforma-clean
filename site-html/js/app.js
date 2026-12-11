@@ -2859,6 +2859,16 @@ let mostrarTodosCursos = false;
 let ufPublicaSelecionada = "";
 let orgaoPublicoSelecionado = "";
 
+// Cada caminho corresponde a uma seleção inicial, não a um filtro permanente.
+const campanhasPublicas = {
+  "/concursopinhais2026": { uf: "PR", orgao: "PREFEITURA DE PINHAIS", ano: 2026 },
+};
+let campanhaPublicaAtiva = campanhasPublicas[window.location.pathname.replace(/\/$/, "")] || null;
+if (campanhaPublicaAtiva) {
+  ufPublicaSelecionada = campanhaPublicaAtiva.uf;
+  orgaoPublicoSelecionado = campanhaPublicaAtiva.orgao;
+}
+
 // Aceita somente abrangências cadastrais reconhecidas; não cria opções vazias.
 const ufsPublicasValidas = new Set("AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO NACIONAL".split(" "));
 function ufPublica(curso) {
@@ -2876,7 +2886,7 @@ function renderizarFiltrosCursosPublicos() {
   const orgaosEl = document.getElementById("filtro-orgaos");
   if (!ufsEl || !orgaosEl) return;
   const cursos = cursosPublicosCache.filter(c => c.ativo);
-  const ufs = [...new Set(cursos.map(ufPublica).filter(Boolean))].sort();
+  const ufs = [...new Set([...cursos.map(ufPublica).filter(Boolean), ...(campanhaPublicaAtiva ? [campanhaPublicaAtiva.uf] : [])])].sort();
   if (ufPublicaSelecionada && !ufs.includes(ufPublicaSelecionada)) {
     ufPublicaSelecionada = "";
     orgaoPublicoSelecionado = "";
@@ -2886,6 +2896,9 @@ function renderizarFiltrosCursosPublicos() {
     const chave = chaveOrgaoPublico(c);
     if (chave && !orgaos.has(chave)) orgaos.set(chave, nomeOrgaoPublico(c));
   });
+  if (campanhaPublicaAtiva && !orgaos.has(campanhaPublicaAtiva.orgao)) {
+    orgaos.set(campanhaPublicaAtiva.orgao, campanhaPublicaAtiva.orgao);
+  }
   if (orgaoPublicoSelecionado && !orgaos.has(orgaoPublicoSelecionado)) orgaoPublicoSelecionado = "";
   function botao(texto, selecionado, acao) {
     const el = document.createElement("button");
@@ -2896,6 +2909,10 @@ function renderizarFiltrosCursosPublicos() {
       const grupo = el.parentElement.id;
       const indice = [...el.parentElement.children].indexOf(el);
       acao();
+      if (campanhaPublicaAtiva && (ufPublicaSelecionada !== campanhaPublicaAtiva.uf || orgaoPublicoSelecionado !== campanhaPublicaAtiva.orgao)) {
+        campanhaPublicaAtiva = null;
+        window.history.replaceState(window.history.state, "", "/" + window.location.search + window.location.hash);
+      }
       renderizarFiltrosCursosPublicos();
       renderizarCursosPublicos();
       document.getElementById(grupo).children[indice]?.focus();
@@ -2972,6 +2989,7 @@ function renderizarCursosPublicos() {
 
   if (ufPublicaSelecionada) cursos = cursos.filter(c => ufPublica(c) === ufPublicaSelecionada);
   if (orgaoPublicoSelecionado) cursos = cursos.filter(c => chaveOrgaoPublico(c) === orgaoPublicoSelecionado);
+  if (campanhaPublicaAtiva) cursos = cursos.filter(c => c.publicado === true && c.ano === campanhaPublicaAtiva.ano);
 
   if (areaSelecionada !== "TODOS") {
     cursos = cursos.filter(c => identificarAreaCurso(c.nome) === areaSelecionada);
